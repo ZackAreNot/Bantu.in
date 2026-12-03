@@ -1,0 +1,175 @@
+// Prisma 6 schema untuk bantu.in dengan Neon PostgreSQL (pooled + direct URL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Neon Pooled Connection (-pooler)
+  directUrl = env("DIRECT_URL")   // Neon Direct Connection (untuk prisma migrate)
+}
+
+enum CustomerType {
+  INDIVIDUAL
+  UMKM
+}
+
+enum OrderStatus {
+  MENUNGGU_MITRA
+  TERKONFIRMASI
+  BERLANGSUNG
+  SELESAI
+  SENGKETA
+  DIBATALKAN
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum ActorRole {
+  CUSTOMER
+  WORKER
+  ADMIN
+  SYSTEM
+}
+
+model Category {
+  id                 String           @id @default(uuid())
+  slug               String           @unique
+  name               String
+  description        String
+  dailyRate          Int              // Tarif standar harian dalam Rupiah bulat
+  insuranceFeePerDay Int              // Premi asuransi kecelakaan kerja mikro per hari
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  workers            WorkerCategory[]
+  orders             Order[]
+
+  @@map("categories")
+}
+
+model Customer {
+  id            String       @id @default(uuid())
+  name          String
+  type          CustomerType
+  area          String
+  phone         String
+  isKycVerified Boolean      @default(true)
+  walletBalance Int          @default(0) // Simulasi saldo Rupiah untuk escrow
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  orders        Order[]
+
+  @@map("customers")
+}
+
+model Worker {
+  id                 String            @id @default(uuid())
+  name               String
+  area               String
+  phone              String
+  isKycVerified      Boolean           @default(true)
+  isAvailable        Boolean           @default(true)
+  completedJobsCount Int               @default(0)
+  walletBalance      Int               @default(0) // Simulasi dompet upah Rupiah
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  categories         WorkerCategory[]
+  assignments        OrderAssignment[]
+
+  @@map("workers")
+}
+
+// Tabel Penghubung Many-to-Many #1: Worker <-> Category
+model WorkerCategory {
+  workerId   String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  worker     Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([workerId, categoryId])
+  @@map("worker_categories")
+}
+
+// Tabel Induk (Parent) Proses Bisnis
+model Order {
+  id                   String            @id @default(uuid())
+  orderCode            String            @unique
+  customerId           String
+  categoryId           String
+  title                String
+  taskScope            String
+  locationArea         String
+  workDate             DateTime
+  durationDays         Int               // 1..7 hari
+  workersNeeded        Int               // >= 1 pekerja
+  dailyRateSnapshot    Int
+  insuranceFeeSnapshot Int
+  wageSubtotal         Int
+  insuranceTotal       Int
+  escrowAmount         Int
+  cancelCompensation   Int               @default(0)
+  disputeReason        String?
+  status               OrderStatus       @default(MENUNGGU_MITRA)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  customer             Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category             Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assignments          OrderAssignment[]
+  activityLogs         ActivityLog[]
+
+  @@index([status, categoryId, createdAt])
+  @@map("orders")
+}
+
+// Tabel Detail (Induk-Detail) sekaligus Many-to-Many #2: Order <-> Worker
+model OrderAssignment {
+  id                  String           @id @default(uuid())
+  orderId             String
+  workerId            String
+  status              AssignmentStatus @default(ASSIGNED)
+  insurancePolicyCode String?
+  insuranceActive     Boolean          @default(false)
+  checkedInAt         DateTime?
+  checkedOutAt        DateTime?
+  payoutAmount        Int              @default(0)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  order               Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  worker              Worker           @relation(fields: [workerId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, workerId])
+  @@index([workerId, status])
+  @@map("order_assignments")
+}
+
+// Pencatatan Log Transaksi Atomik
+model ActivityLog {
+  id         String       @id @default(uuid())
+  orderId    String
+  action     String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus?
+  actorRole  ActorRole    @default(SYSTEM)
+  note       String
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("activity_logs")
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@bantuin/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/contracts.ts",
+  "types": "./src/contracts.ts",
+  "exports": {
+    ".": "./src/contracts.ts"
+  }
+}
