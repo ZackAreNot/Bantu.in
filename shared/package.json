@@ -3,9 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "./src/contracts.ts",
-  "types": "./src/contracts.ts",
+  "main": "./dist/contracts.js",
+  "types": "./dist/contracts.d.ts",
   "exports": {
-    ".": "./src/contracts.ts"
+    ".": {
+      "types": "./dist/contracts.d.ts",
+      "import": "./dist/contracts.js",
+      "default": "./dist/contracts.js"
+    }
+  },
+  "scripts": {
+    "dev": "tsc --watch --preserveWatchOutput",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
   }
 }

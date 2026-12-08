@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-primary: #0f766e;
+  --color-brand-hover: #115e59;
+  --color-brand-soft: #ccfbf1;
+  --color-brand-ink: #134e4a;
+  --color-brand-accent: #d97706;
+  --color-brand-accent-soft: #fef3c7;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

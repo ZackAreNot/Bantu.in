@@ -116,10 +116,10 @@ Agar realistis dikerjakan dalam 2 minggu oleh 4 mahasiswa dan 100% memenuhi kete
 
 | Anggota | Area Kepemilikan | Deliverable Utama |
 | --- | --- | --- |
-| **Anggota 1** | Database & Core Domain (`shared/`, `backend/prisma/`, `backend/src/domain/`) | Skema Prisma 7 tabel, migrasi Neon, `seed.ts` (≥ 15 pesanan), `lifecycle.ts`, seluruh fungsi transaksi `order-service.ts` |
-| **Anggota 2** | Backend REST API (`backend/src/controllers/`, `routes/`, `middlewares/`) | Endpoint CRUD master/dropdown, `GET /api/orders` (search/filter/sort/pagination), endpoint aksi status, `GET /api/dashboard/summary`, error handler Zod/Prisma |
-| **Anggota 3** | Frontend Shell, Dashboard, & Daftar/Form (`frontend/src/lib/`, `components/`, `features/dashboard/`, `OrdersPage`, `OrderFormPage`) | Setup Vite/Router/Tailwind, `api.ts` (Fetch API), Dashboard Monitoring auto-refresh, Daftar Pesanan (search/filter/sort/pagination), Form Pesanan + kalkulator escrow live |
-| **Anggota 4** | Frontend Detail, Master Data, & QA (`OrderDetailPage`, `features/orders/`, `features/master/`, `MasterPage`, `README.md`) | Detail Pesanan (`/orders/:id`) + panel aksi status + timeline `ActivityLog`, CRUD Kategori/Pemesan/Mitra (keahlian M:N), eksekusi & dokumentasi 3 skenario uji + screenshot |
+| **Anggota 1** | Product, Pemodelan, **UI/UX Design FE**, QA & Presentasi (`docs/`, `README.md`, `backend/prisma/seed.ts`, `docs/screenshots/`) | Analisis masalah (25 poin), pemodelan ERD/state machine/wireframe 5 halaman (30 poin), penyempurnaan data demo `seed.ts`, eksekusi 3 skenario uji + Postman/`curl` + screenshot, dan slide presentasi |
+| **Anggota 2** | Tech Lead: Database, Seluruh Backend Express & Pondasi FE (`shared/`, `backend/prisma/schema.prisma`, `backend/src/**`, `frontend/src/lib/`, `frontend/src/components/`) | Kontrak TS bersama, skema Prisma 7 tabel & migrasi Neon, state machine `lifecycle.ts`, 7 aksi `prisma.$transaction`, seluruh REST API & `/api/dashboard/summary`, plus setup Vite/Router/Tailwind, `api.ts` (Fetch API), `AppShell`, & komponen UI dasar |
+| **Anggota 3** | Frontend — Monitoring & Alur Pemesanan (`frontend/src/features/dashboard/`, `DashboardPage`, `OrdersPage`, `OrderFormPage`) | Halaman Dashboard Monitoring (KPI, filter global, rekap status/kategori, auto-refresh 15 detik), Daftar Pesanan (search/filter/sort/pagination), dan Form Buat Pesanan + live kalkulator escrow |
+| **Anggota 4** | Frontend — Eksekusi Pesanan & Master Data (`frontend/src/features/orders/` detail/aksi, `frontend/src/features/master/`, `OrderDetailPage`, `MasterPage`) | Halaman Detail Pesanan (`/orders/:id`, panel aksi status kontekstual, penugasan mitra, polis asuransi, timeline `ActivityLog`) dan Master Data CRUD 3 tab (Kategori & Tarif, Pemesan + Top-up Saldo, Mitra + keahlian M:N) |
 
 ### Timeline Singkat
 - **Hari 1–3 (Fondasi)**: Setup monorepo + koneksi Neon + migrasi/seed Prisma + `shared/src/contracts.ts` + state machine.

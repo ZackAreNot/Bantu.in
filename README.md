@@ -99,10 +99,10 @@ erDiagram
 
 | No | Nama | NRP | Peran & Kontribusi |
 | --- | --- | --- | --- |
-| 1 | *(Isi Nama Anggota 1)* | *(NRP)* | Database Prisma (Neon), migrasi, seed, state machine & transaksi domain |
-| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | Backend Express API (CRUD master, search/filter/sort/pagination, dashboard summary) |
-| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | Frontend React (AppShell, Dashboard Monitoring auto-refresh, Daftar & Form Pesanan) |
-| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | Frontend Detail Pesanan (aksi status & log), Master Data CRUD, pengujian & dokumentasi |
+| 1 | *(Isi Nama Anggota 1)* | *(NRP)* | Analisis masalah, pemodelan (ERD/alur), UI/UX Design 5 halaman, data `seed.ts`, QA 3 skenario uji, & presentasi |
+| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | Database Neon + Prisma, seluruh Backend Express (state machine, transaksi atomik, CRUD, dashboard API), & pondasi Frontend (`AppShell`, Fetch API client, UI kit) |
+| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | Frontend Dashboard Monitoring (auto-refresh), Daftar Pesanan (search/filter/sort/pagination), & Form Buat Pesanan |
+| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | Frontend Detail Pesanan (`/orders/:id`, panel aksi transaksi & timeline `ActivityLog`) & Master Data CRUD (Kategori, Pemesan, Mitra M:N) |
 
 ---
 

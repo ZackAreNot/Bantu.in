@@ -1,0 +1,32 @@
+{
+  "name": "bantu-in",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "postinstall": "npm run build -w @bantuin/shared",
+    "dev": "npm run build:shared && concurrently -n shared,api,web -c magenta,cyan,green \"npm run dev -w @bantuin/shared\" \"npm run dev -w @bantuin/backend\" \"npm run dev -w @bantuin/frontend\"",
+    "dev:backend": "npm run build:shared && npm run dev -w @bantuin/backend",
+    "dev:frontend": "npm run build:shared && npm run dev -w @bantuin/frontend",
+    "build:shared": "npm run build -w @bantuin/shared",
+    "build": "npm run build:shared && npm run build -w @bantuin/backend && npm run build -w @bantuin/frontend",
+    "typecheck": "npm run build:shared && npm run typecheck -w @bantuin/backend && npm run typecheck -w @bantuin/frontend",
+    "db:generate": "npm run db:generate -w @bantuin/backend",
+    "db:migrate": "npm run db:migrate -w @bantuin/backend",
+    "db:migrate:deploy": "npm run db:migrate:deploy -w @bantuin/backend",
+    "db:seed": "npm run build:shared && npm run db:seed -w @bantuin/backend",
+    "db:studio": "npm run db:studio -w @bantuin/backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
+  }
+}

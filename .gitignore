@@ -6,10 +6,11 @@ node_modules/
 .env.local
 .env.*.local
 
-# Build outputs
+# Build outputs & platform metadata
 dist/
 build/
 .vite/
+.vercel/
 *.tsbuildinfo
 
 # Logs & OS files
@@ -17,3 +18,7 @@ build/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+.neon
+.vercel
+.env*
+!.env.example
