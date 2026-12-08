@@ -9,30 +9,30 @@ interface PaginationProps {
 
 export function Pagination({ page, totalPages, total, onPageChange }: PaginationProps) {
   return (
-    <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm sm:flex-row">
-      <p className="text-slate-600 tabular-nums">
-        Halaman <span className="font-semibold text-slate-900">{page}</span> dari{" "}
-        <span className="font-semibold text-slate-900">{totalPages}</span> · Total{" "}
-        <span className="font-semibold text-slate-900">{total}</span> data
+    <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm sm:flex-row">
+      <p className="text-muted-foreground tabular">
+        Halaman <span className="font-semibold text-foreground">{page}</span> dari{" "}
+        <span className="font-semibold text-foreground">{totalPages}</span> · Total{" "}
+        <span className="font-semibold text-foreground">{total}</span> data
       </p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-11 items-center gap-1 rounded-[10px] border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary disabled:opacity-45"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="size-4" aria-hidden="true" />
           Sebelumnya
         </button>
         <button
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-11 items-center gap-1 rounded-[10px] border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary disabled:opacity-45"
         >
           Berikutnya
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       </div>
     </div>

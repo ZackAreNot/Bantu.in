@@ -11,37 +11,31 @@ import type { ReactNode } from "react";
 
 const STATUS_STYLE: Record<
   OrderStatus,
-  { bg: string; text: string; icon: ReactNode }
+  { tone: string; icon: ReactNode }
 > = {
   MENUNGGU_MITRA: {
-    bg: "bg-[#FEF3C7]",
-    text: "text-[#92400E]",
-    icon: <Clock className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-opportunity/60 bg-opportunity-soft text-opportunity-foreground",
+    icon: <Clock className="size-3.5 shrink-0" aria-hidden="true" />,
   },
   TERKONFIRMASI: {
-    bg: "bg-[#DBEAFE]",
-    text: "text-[#1E40AF]",
-    icon: <UserCheck className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-primary/25 bg-secondary text-secondary-foreground",
+    icon: <UserCheck className="size-3.5 shrink-0" aria-hidden="true" />,
   },
   BERLANGSUNG: {
-    bg: "bg-[#CCFBF1]",
-    text: "text-[#134E4A]",
-    icon: <ShieldCheck className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-primary/35 bg-success-soft text-[#17462d]",
+    icon: <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />,
   },
   SELESAI: {
-    bg: "bg-[#DCFCE7]",
-    text: "text-[#166534]",
-    icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-primary/40 bg-[#e2f5e9] text-foreground",
+    icon: <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />,
   },
   SENGKETA: {
-    bg: "bg-[#FEE2E2]",
-    text: "text-[#991B1B]",
-    icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_9%,var(--card))] text-destructive",
+    icon: <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />,
   },
   DIBATALKAN: {
-    bg: "bg-[#F1F5F9]",
-    text: "text-[#475569]",
-    icon: <XCircle className="h-3.5 w-3.5 shrink-0" />,
+    tone: "border-border bg-muted text-muted-foreground",
+    icon: <XCircle className="size-3.5 shrink-0" aria-hidden="true" />,
   },
 };
 
@@ -49,7 +43,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   const style = STATUS_STYLE[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${style.bg} ${style.text}`}
+      className={`inline-flex min-h-6 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold leading-4 ${style.tone}`}
     >
       {style.icon}
       <span>{ORDER_STATUS_LABELS[status]}</span>

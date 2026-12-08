@@ -1,91 +1,128 @@
 ---
 name: bantu.in
-description: Platform job-matching instan jangka pendek (1–7 hari) berbasis lokasi dengan standar tarif, escrow, dan perlindungan kerja mikro.
+description: Platform job-matching instan jangka pendek (1–7 hari) dengan tarif standar, escrow, dan perlindungan kerja mikro.
 appearance: light-only
 colors:
-  primary: "#0F766E"          # Deep Teal — aksi utama & kepercayaan operasional
-  primary-hover: "#115E59"
-  primary-soft: "#CCFBF1"     # Highlight aktif & badge positif/terverifikasi
-  primary-ink: "#134E4A"
-  accent: "#D97706"           # Warm Amber — escrow hold, menunggu mitra, peringatan
-  accent-soft: "#FEF3C7"
-  accent-ink: "#92400E"
-  canvas: "#F8FAFC"           # Latar aplikasi tenang
-  surface: "#FFFFFF"          # Kartu, tabel, formulir
-  muted: "#F1F5F9"            # Grouping tonal & header tabel
-  border: "#E2E8F0"
-  ink: "#0F172A"
-  ink-muted: "#475569"
-  success: "#15803D"
-  success-soft: "#DCFCE7"
-  danger: "#B91C1C"
-  danger-soft: "#FEE2E2"
-  info: "#1D4ED8"
-  info-soft: "#DBEAFE"
+  forest: "#1C7C54"
+  forest-hero: "#176646"
+  mint: "#73E2A7"
+  chalk: "#DEF4C6"
+  deep-forest: "#1B512D"
+  deep-pine: "#143D24"
+  leaf: "#B1CF5F"
+  background: "#F6F8F6"
+  band-hero: "#EDF2EE"
+  band-soft: "#F2F6F2"
+  band-area: "#E5F1E8"
+  band-gateway: "#E8F0E9"
+  band-mid: "#DCECDF"
+  foreground: "#10251B"
+  card: "#FFFFFF"
+  muted: "#EEF2EE"
+  muted-foreground: "#4B6253"
+  border: "#D9E1DA"
+  border-card: "#D4DED6"
+  input: "#AAB9AD"
+  opportunity-soft: "#F0F7DF"
+  success-soft: "#E7F7EC"
+  sidebar-foreground: "#32473A"
+  sidebar-accent: "#E7F3EB"
+  sidebar-accent-foreground: "#17462D"
+  destructive: "#B42318"
 typography:
-  fontFamily: "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
+  display:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 600
+    lineHeight: 1.06
+    letterSpacing: "-0.03em"
+  headline:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
+  body:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.75
+  label:
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.25
   numerals: "tabular-nums"
-radius:
-  badge: "6px"
-  control: "8px"
+rounded:
+  compact: "8px"
+  control: "10px"
   surface: "12px"
+  hero: "24px"
+  full: "9999px"
 ---
 
-# Design System: bantu.in
+# Design System: bantu.in (Diselaraskan dengan Rintara)
 
-## 1. Prinsip Desain Operasional
-Diadaptasi dari disiplin operasional bersih (tanpa efek berlebihan, mudah dipindai, fokus pada status dan angka):
-- **Light-only & tenang**: latar `#F8FAFC`, permukaan putih `#FFFFFF`, border halus `#E2E8F0`, tanpa *glassmorphism*, *neon glow*, atau animasi berat.
-- **Tonal grouping**: pisahkan blok informasi memakai warna latar lembut (`#F1F5F9` / `#CCFBF1`) dan spasi lega, bukan garis pembatas bertumpuk.
-- **Kejelasan angka & uang**: semua nominal Rupiah, jumlah pekerja, durasi hari, dan ringkasan dashboard wajib memakai `tabular-nums` dan helper format `Rp 150.000`.
-- **Status tidak hanya mengandalkan warna**: setiap `StatusBadge` wajib menampilkan **teks status + ikon kecil + latar tonal** yang konsisten di seluruh halaman.
+## 1. Gambaran Umum & Prinsip Visual
+**bantu.in** menggunakan pendekatan desain *light-only* yang tenang, operasional, dan bebas gimmick — selaras dengan *design system* Rintara namun membawa identitas merek **bantu.in** (ikon geometris **B**) dan domain **kerja harian 1–7 hari dengan Escrow, Asuransi Mikro, KYC, Kompensasi Batal 20%, & SOS**.
 
----
-
-## 2. Pemetaan Warna Status Pesanan (`OrderStatus`)
-
-| Status | Label UI | Latar | Teks | Makna Operasional |
-| --- | --- | --- | --- | --- |
-| `MENUNGGU_MITRA` | Menunggu Mitra | `#FEF3C7` | `#92400E` | Escrow tertahan, menunggu penugasan mitra hingga kuota penuh |
-| `TERKONFIRMASI` | Terkonfirmasi | `#DBEAFE` | `#1E40AF` | Kuota mitra lengkap, siap check-in pada tanggal kerja |
-| `BERLANGSUNG` | Berlangsung | `#CCFBF1` | `#134E4A` | Mitra sudah check-in & asuransi mikro harian aktif |
-| `SELESAI` | Selesai | `#DCFCE7` | `#166534` | Check-out terkonfirmasi, upah cair ke dompet mitra |
-| `SENGKETA` | Sengketa (SOS) | `#FEE2E2` | `#991B1B` | Laporan SOS aktif, pencairan escrow ditahan untuk mediasi |
-| `DIBATALKAN` | Dibatalkan | `#F1F5F9` | `#475569` | Pesanan dibatalkan (refund penuh atau dengan kompensasi) |
+- **Dua dunia yang saling terhubung**:
+  1. **Public Gateway (`PublicLayout`)** di `/` — beranda marketplace yang memperkenalkan penawaran, form pencarian kerja (`search` + `categoryId` → `/orders`), kategori & tarif aktif dari Neon DB, gateway 2 sisi (*Mitra Pekerja* vs *Pencari Jasa*), dan 3 mekanisme inti *bantu.in*.
+  2. **Operational Workspace (`AppShell`)** di `/dashboard`, `/orders`, `/orders/new`, `/orders/:id`, dan `/master` — sidebar netral, header ringkas, *Demo Role Switcher*, tabel tenang, dan timeline `ActivityLog`.
+- **Aturan Tonal Grouping**: utamakan perubahan warna latar hijau lembut (`#F6F8F6`, `#EDF2EE`, `#F2F6F2`, `#E5F1E8`, `#E8F0E9`, `#DEF4C6`) dan jarak lega dibanding garis pembatas bertumpuk.
+- **Tanpa klaim palsu & tanpa efek berlebihan**: dilarang memakai *neon glow*, *glassmorphism* berlebihan, gradient text, testimoni fiktif, atau animasi scroll-reveal yang menunda konten.
+- **Tipografi Figtree tunggal**: seluruh heading, body (`>= 16px`), label, dan tabel memakai **Figtree**. Semua nominal Rupiah (`Rp 150.000`), durasi, kuota, dan angka KPI wajib menggunakan `tabular-nums` (`.tabular`).
 
 ---
 
-## 3. Tata Letak Halaman Utama
-
-1. **AppShell (Sidebar + Topbar)**:
-   - Sidebar kiri (desktop) / drawer (mobile) dengan 4 menu utama:
-     - **Dashboard** (`/`)
-     - **Pesanan** (`/orders`)
-     - **Buat Pesanan** (`/orders/new`)
-     - **Master Data** (`/master`) — tab Kategori & Tarif, Pemesan, Mitra Pekerja
-   - Topbar menampilkan judul halaman, **Demo Role Switcher** (`Pencari Jasa` / `Mitra` / `Admin/Mediator`) sebagai penanda konteks aktor untuk pencatatan `ActivityLog`, serta indikator koneksi API.
-2. **Dashboard Monitoring (`/`)**:
-   - Baris atas: 4 kartu KPI (Total Pesanan, Dana Escrow Aktif, Total Upah Cair, Mitra Tersedia).
-   - Filter global (Kategori & Status) yang langsung memperbarui seluruh rekap di dashboard.
-   - Grid 2 kolom: Ringkasan per Status (bar proporsi + jumlah) dan Ringkasan per Kategori (jumlah pesanan + nilai transaksi).
-   - Bar info **Auto-refresh** (menampilkan waktu pembaruan terakhir + tombol refresh manual).
-3. **Daftar Pesanan (`/orders`)**:
-   - Bar kontrol: kolom pencarian (judul/kode/area), dropdown filter Status, dropdown filter Kategori (dari API), pilihan Urutkan (*terbaru*, *tanggal kerja*, *nilai escrow*), dan tombol `+ Buat Pesanan`.
-   - Tabel responsif dengan pagination bawah (`Halaman X dari Y · Total Z pesanan`).
-4. **Formulir Pesanan (`/orders/new`)**:
-   - Layout 2 kolom: form input di kiri (dropdown Pemesan & Kategori dari API, judul, rincian tugas/lingkup, area, tanggal kerja, durasi 1–7 hari, jumlah pekerja) + **Ringkasan Biaya & Escrow Live** di kanan (tarif harian standar × durasi × jumlah pekerja + asuransi mikro + status kecukupan saldo pemesan).
-5. **Detail Pesanan (`/orders/:id`)**:
-   - Header: Kode pesanan, judul, `StatusBadge`, dan **Panel Aksi Kontekstual** (hanya menampilkan tombol aksi yang legal pada status saat ini + konfirmasi sebelum aksi sensitif).
-   - Konten 2 kolom:
-     - Kiri: Info Pesanan, Rincian Escrow & Kompensasi, Daftar Penugasan Mitra (`OrderAssignment` beserta status asuransi mikro & nomor polis).
-     - Kanan: **Timeline `ActivityLog`** kronologis (membuktikan jejak transaksi DB secara visual saat demo!).
+## 2. Identitas Merek (`BantuinLogo`)
+- Simbol geometris **B** berwarna Forest (`#1C7C54`) dengan aksen Chalk/Mint, dipasangkan dengan wordmark **`bantu.in`** warna Deep Forest (`#1B512D`).
+- Pada permukaan gelap (`#1B512D` / `#143D24`), simbol berubah ke Mint (`#73E2A7`) dan wordmark menjadi putih (`#FFFFFF`).
 
 ---
 
-## 4. Disiplin State Antarmuka & Aksesibilitas
-Setiap halaman/komponen data wajib mendukung:
-- **Loading**: skeleton rapi (bukan layar kosong berkedip).
-- **Empty**: ilustrasi/ikon tenang + penjelasan + tombol CTA (misal "Reset Filter" atau "Buat Pesanan").
-- **Error & Validasi API**: banner merah dengan `error.message` dan pesan per field dari `error.fieldErrors` tanpa menghapus isian form yang sudah benar.
-- **Submitting**: tombol berubah menjadi state memuat (`disabled`) selama `fetch` berjalan.
-- **Aksesibilitas dasar**: label eksplisit (`htmlFor`) pada tiap input, kontras teks minimal AA, tinggi kontrol minimal `40px–44px`, dan responsif di layar laptop demo maupun mobile.
+## 3. Pemetaan Warna Status Pesanan (`OrderStatus`)
+Status **tidak pernah** mengandalkan warna saja — selalu kombinasi **border halus + latar tonal + ikon + teks label**:
+
+| Status | Label UI | Tone | Latar | Border | Teks |
+| --- | --- | --- | --- | --- | --- |
+| `MENUNGGU_MITRA` | Menunggu Mitra | `warning` | `#F0F7DF` (`opportunity-soft`) | `#B1CF5F` (55%) | `#1B512D` |
+| `TERKONFIRMASI` | Terkonfirmasi | `info` | `#DEF4C6` (`secondary` / Chalk) | `#1C7C54` (25%) | `#1B512D` |
+| `BERLANGSUNG` | Berlangsung | `active` | `#E7F7EC` (`success-soft`) | `#1C7C54` (35%) | `#17462D` |
+| `SELESAI` | Selesai | `success` | `#DCFCE7` / `#E7F7EC` | `#1C7C54` (40%) | `#10251B` |
+| `SENGKETA` | Sengketa (SOS) | `danger` | `color-mix(#B42318 9%, #FFF)` | `#B42318` (30%) | `#B42318` |
+| `DIBATALKAN` | Dibatalkan | `neutral` | `#EEF2EE` (`muted`) | `#D9E1DA` (`border`) | `#4B6253` |
+
+---
+
+## 4. Navigasi & Rute Aplikasi
+
+### Public Navigation (`PublicLayout` — `/`)
+- Header publik selebar `max-w-[80rem]` di atas halaman; dalam `220px` pertama scroll, header menyusut (*condense*) halus menjadi *floating frosted bar* dengan border `#D9E1DA` dan bayangan struktural tipis (menggunakan `requestAnimationFrame` dan menghormati `prefers-reduced-motion`).
+- Menu desktop: **Kategori**, **Untuk mitra**, **Cara kerja**, **Daftar pesanan**, **Dashboard**, ditambah tombol aksi utama Forest **Buat pesanan** (`/orders/new`).
+- Footer berwarna Deep Pine (`#143D24`) dengan `BantuinLogo tone="inverse"` dan 3 kolom tautan nyata.
+
+### Operational Workspace (`AppShell`)
+- `/dashboard` — **Dashboard Monitoring** (Anggota 3: KPI, filter global, rekap status & kategori, auto-refresh 15 detik).
+- `/orders` — **Daftar Pesanan** (Anggota 3: search, filter status/kategori, sort, pagination via `useSearchParams`).
+- `/orders/new` — **Buat Pesanan** (Anggota 3: form dropdown API + live ringkasan biaya escrow).
+- `/orders/:id` — **Detail Pesanan** (Anggota 4: info escrow, penugasan mitra & polis asuransi mikro, panel aksi kontekstual, timeline `ActivityLog`).
+- `/master` — **Master Data** (Anggota 4: 3 tab CRUD — Kategori & Tarif, Pemesan + Top-up Saldo, Mitra + keahlian M:N).
+
+---
+
+## 5. Komponen, Ukuran Kontrol, & Aksesibilitas
+- **Tinggi sentuh minimum**: tombol, input, select, dan link navigasi minimal `44px` (`min-h-11` / `h-11`); input & tombol hero search `48px` (`h-12`).
+- **Focus visible**: ring hijau jelas (`3px solid color-mix(in srgb, #1C7C54 48%, transparent)`).
+- **4 State UI wajib di setiap halaman data**:
+  1. **Loading** (`CardSkeleton` / `TableSkeleton`)
+  2. **Empty** (`EmptyState` dengan CTA yang jelas)
+  3. **Error & Validasi API** (`ErrorAlert` menampilkan `code`, `message`, `fieldErrors` tanpa menghapus isian form yang valid)
+  4. **Submitting** (disable tombol saat `fetch` berlangsung, sambil tetap mengandalkan validasi transaksional backend)
+- **Motion**: transisi warna/border/opacity `150ms–200ms`; `prefers-reduced-motion` menonaktifkan transisi bergerak; `backdrop-blur` dinonaktifkan otomatis di layar sempit (`< 48rem`) demi performa perangkat kelas menengah/bawah.

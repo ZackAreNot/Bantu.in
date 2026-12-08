@@ -12,15 +12,22 @@ export function MasterPage() {
   return (
     <div>
       <PageHeader
-        title="Master Data"
+        title="Master data"
         description="Kelola kategori & standarisasi tarif harian, data pemesan (KYC & top-up saldo), serta mitra dan keahliannya."
       />
 
-      <div className="rounded-xl border border-dashed border-amber-300 bg-white p-6 text-sm text-slate-600">
-        <p className="font-semibold text-slate-900">Area Kerja Anggota 4 — Master Data (3 Tab CRUD)</p>
-        <p className="mt-1">
-          Implementasikan tab Kategori, Pemesan (dengan tombol Top-up Saldo Demo), dan Mitra Pekerja
-          (multi-select kategori untuk relasi many-to-many <code className="rounded bg-slate-100 px-1.5 py-0.5">WorkerCategory</code>).
+      <div className="rounded-xl border border-opportunity/60 bg-opportunity-soft p-6 text-base text-muted-foreground">
+        <span className="inline-flex rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-opportunity-foreground">
+          Area kerja Anggota 4
+        </span>
+        <p className="mt-3 font-semibold text-foreground">Master Data (3 Tab CRUD + Relasi M:N)</p>
+        <p className="mt-1 leading-7">
+          Implementasikan tab Kategori, Pemesan (dengan tombol Top-up Saldo Demo), dan Mitra
+          Pekerja (multi-select kategori untuk relasi many-to-many{" "}
+          <code className="rounded bg-white px-1.5 py-0.5 text-sm text-foreground">
+            WorkerCategory
+          </code>
+          ).
         </p>
       </div>
     </div>

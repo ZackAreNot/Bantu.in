@@ -17,17 +17,28 @@ export function OrderDetailPage() {
   return (
     <div>
       <PageHeader
-        title="Detail Pesanan"
+        title="Detail pesanan"
         description={`ID Pesanan: ${id ?? "-"}`}
       />
 
-      <div className="rounded-xl border border-dashed border-amber-300 bg-white p-6 text-sm text-slate-600">
-        <p className="font-semibold text-slate-900">Area Kerja Anggota 4 — Detail Pesanan & Aksi Transaksi</p>
-        <p className="mt-1">
-          Ambil detail lewat <code className="rounded bg-slate-100 px-1.5 py-0.5">ordersApi.getById(id)</code>,
-          tampilkan daftar mitra & polis asuransi, panel aksi berdasarkan{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5">allowedActions</code>, serta timeline{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5">activityLogs</code>.
+      <div className="rounded-xl border border-opportunity/60 bg-opportunity-soft p-6 text-base text-muted-foreground">
+        <span className="inline-flex rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-opportunity-foreground">
+          Area kerja Anggota 4
+        </span>
+        <p className="mt-3 font-semibold text-foreground">Detail Pesanan, Aksi Transaksi &amp; Timeline Log</p>
+        <p className="mt-1 leading-7">
+          Ambil detail lewat{" "}
+          <code className="rounded bg-white px-1.5 py-0.5 text-sm text-foreground">
+            ordersApi.getById(id)
+          </code>
+          , tampilkan daftar mitra &amp; polis asuransi, panel aksi berdasarkan{" "}
+          <code className="rounded bg-white px-1.5 py-0.5 text-sm text-foreground">
+            allowedActions
+          </code>
+          , serta timeline{" "}
+          <code className="rounded bg-white px-1.5 py-0.5 text-sm text-foreground">
+            activityLogs
+          </code>.
         </p>
       </div>
     </div>

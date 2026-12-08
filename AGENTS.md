@@ -54,7 +54,7 @@ Jika mengubah kontrak data/API/status, perbarui dokumen terkait dan `shared/src/
 - **Bahasa**: TypeScript (`strict: true`) di semua workspace
 - **Frontend (`frontend/`)**:
   - Vite + React + TypeScript
-  - **React Router** (`react-router-dom`) untuk routing halaman (`/`, `/orders`, `/orders/new`, `/orders/:id`, `/master`)
+  - **React Router** (`react-router-dom`) untuk routing halaman (`/` landing publik, `/dashboard`, `/orders`, `/orders/new`, `/orders/:id`, `/master`)
   - **Tailwind CSS** untuk styling
   - **Native Fetch API** (`fetch`), `useState`, `useEffect`, komponen, dan `props`
   - `lucide-react` untuk ikon

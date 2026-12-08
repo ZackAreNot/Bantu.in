@@ -9,12 +9,16 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-        <Inbox className="h-6 w-6" />
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
+      <div className="grid size-12 place-items-center rounded-xl bg-secondary/70 text-[#1b512d]">
+        <Inbox className="size-6 text-primary" aria-hidden="true" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-slate-600">{description}</p>
+      <h3 className="mt-4 text-lg font-semibold tracking-[-0.015em] text-foreground">
+        {title}
+      </h3>
+      <p className="mt-1.5 max-w-md text-base leading-6 text-muted-foreground">
+        {description}
+      </p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
