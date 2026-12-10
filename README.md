@@ -61,8 +61,6 @@ erDiagram
 
 ## Cara Menjalankan Aplikasi (Localhost)
 
-> *(Diperbarui otomatis saat scaffolding kode aplikasi selesai)*
-
 1. **Install dependency di root monorepo:**
    ```bash
    npm install

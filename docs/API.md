@@ -73,7 +73,7 @@
 Seluruh dropdown di formulir dan filter frontend **wajib** mengambil data dari endpoint berikut:
 
 ### 3.1 Kategori Pekerjaan (`/api/categories`)
-- `GET /api/categories?activeOnly=true|false` — daftar kategori & tarif standar (`dailyRate`, `insuranceFeePerDay`, `_count.workers`, `_count.orders`).
+- `GET /api/categories?activeOnly=true|false` — daftar kategori & tarif standar (`dailyRate`, `insuranceFeePerDay`, `workerCount`, `orderCount`).
 - `POST /api/categories` — buat kategori baru (`name`, `slug`, `description`, `dailyRate`, `insuranceFeePerDay`).
 - `PUT /api/categories/:id` — ubah kategori / tarif / status `isActive`.
 - `DELETE /api/categories/:id` — hapus kategori jika belum dipakai pesanan (`409 RESOURCE_IN_USE` jika sudah dipakai).
