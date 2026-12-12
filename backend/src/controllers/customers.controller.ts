@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { CUSTOMER_TYPES, type CustomerDto } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { notFound } from "../lib/app-error.js";
+import { conflict, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -110,9 +110,18 @@ export async function topUpCustomerWallet(req: Request, res: Response) {
 export async function deleteCustomer(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
 
-  const existing = await prisma.customer.findUnique({ where: { id } });
+  const existing = await prisma.customer.findUnique({
+    where: { id },
+    include: { _count: { select: { orders: true } } },
+  });
   if (!existing) {
     throw notFound("Data pencari jasa tidak ditemukan.");
+  }
+  if (existing._count.orders > 0) {
+    throw conflict(
+      "RESOURCE_IN_USE",
+      `Pemesan "${existing.name}" masih memiliki ${existing._count.orders} riwayat pesanan sehingga tidak dapat dihapus.`,
+    );
   }
 
   await prisma.customer.delete({ where: { id } });

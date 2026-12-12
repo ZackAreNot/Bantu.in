@@ -6,48 +6,53 @@ interface BantuinLogoProps {
 }
 
 /**
- * Logo editorial bantu.in — Obsidian Matte (#1E1F1B), Archival Ivory (#EFEAD8),
- * dan aksen pin Crimson (#E11D48) dengan tipografi industrial Archivo.
+ * Geometric direct-stroke 'B' mark paired with the bantu.in wordmark.
+ * Mirrors Rintara's brand identity discipline: Forest on light, Mint + white on Deep Forest.
  */
 export function BantuinLogo({ tone = "default", className = "" }: BantuinLogoProps) {
   const isInverse = tone === "inverse";
-  const textColor = isInverse ? "#EFEAD8" : "#EFEAD8";
-  const accentColor = "#E11D48";
+  const primaryStroke = isInverse ? "#73E2A7" : "#1C7C54";
+  const accentFill = isInverse ? "#DEF4C6" : "#1B512D";
 
   return (
     <Link
       to="/"
       aria-label="bantu.in, kembali ke beranda"
-      className={`group/logo inline-flex min-h-11 items-center gap-2.5 outline-none ${className}`}
+      className={`group/logo inline-flex min-h-11 items-center gap-2.5 font-semibold tracking-tight outline-none ${className}`}
     >
-      <img
-        src="/visuals/bantuin-icon.png"
-        alt=""
-        aria-hidden="true"
-        className="size-8 shrink-0 rounded-[7px] border border-[#eae4d3]/25 object-contain transition-transform duration-200 group-hover/logo:scale-105"
-      />
+      <span className="grid size-9 shrink-0 place-items-center">
+        <svg
+          viewBox="0 0 36 40"
+          fill="none"
+          aria-hidden="true"
+          className="h-8 w-auto transition-transform duration-150 group-hover/logo:scale-[1.03]"
+        >
+          {/* Vertical spine */}
+          <rect x="4" y="4" width="7.5" height="32" rx="3.75" fill={accentFill} />
+          {/* Upper geometric loop */}
+          <path
+            d="M11.5 7.75H20.5C24.366 7.75 27.5 10.6601 27.5 14.25C27.5 17.8399 24.366 20.75 20.5 20.75H11.5"
+            stroke={primaryStroke}
+            strokeWidth="7.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* Lower wider geometric loop */}
+          <path
+            d="M11.5 19.75H22.25C26.5302 19.75 30 22.884 30 26.75C30 30.616 26.5302 33.75 22.25 33.75H11.5"
+            stroke={primaryStroke}
+            strokeWidth="7.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
       <span
-        className="inline-flex items-baseline text-[1.28rem] font-black uppercase leading-none tracking-[0.04em]"
-        style={{ fontFamily: '"Archivo", var(--font-sans)', color: textColor }}
+        className={`text-xl font-bold tracking-[-0.025em] ${
+          isInverse ? "text-white" : "text-[#1B512D]"
+        }`}
       >
-        <span>bantu</span>
-        <span style={{ color: accentColor }}>.</span>
-        <span className="relative inline-block" style={{ color: accentColor }}>
-          <svg
-            viewBox="0 0 16 20"
-            fill="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-[0.34em] left-1/2 h-[0.52em] w-auto -translate-x-1/2"
-          >
-            <path
-              d="M8 0.5C3.86 0.5 0.5 3.86 0.5 8C0.5 12.95 6.8 18.6 7.56 19.26C7.81 19.48 8.19 19.48 8.44 19.26C9.2 18.6 15.5 12.95 15.5 8C15.5 3.86 12.14 0.5 8 0.5Z"
-              fill={accentColor}
-            />
-            <circle cx="8" cy="7.8" r="2.9" fill="#141512" />
-          </svg>
-          ı
-        </span>
-        <span style={{ color: accentColor }}>n</span>
+        bantu.in
       </span>
     </Link>
   );

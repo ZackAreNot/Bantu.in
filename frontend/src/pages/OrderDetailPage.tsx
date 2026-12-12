@@ -216,9 +216,21 @@ export function OrderDetailPage() {
                         </div>
                       </div>
                       <div className="text-left sm:text-right tabular">
-                        <p className="text-xs text-muted-foreground">Alokasi Upah</p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.payoutAmount > 0
+                            ? order.status === "DIBATALKAN"
+                              ? "Kompensasi Cair"
+                              : "Upah Cair"
+                            : order.status === "DIBATALKAN"
+                              ? "Upah Cair"
+                              : "Estimasi Upah (di Escrow)"}
+                        </p>
                         <p className="text-sm font-semibold text-foreground">
-                          {formatRupiah(item.payoutAmount)}
+                          {item.payoutAmount > 0
+                            ? formatRupiah(item.payoutAmount)
+                            : order.status === "DIBATALKAN"
+                              ? formatRupiah(0)
+                              : formatRupiah(order.dailyRateSnapshot * order.durationDays)}
                         </p>
                       </div>
                     </div>

@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import type { WorkerDto } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { badRequest, notFound } from "../lib/app-error.js";
+import { badRequest, conflict, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -178,9 +178,18 @@ export async function updateWorker(req: Request, res: Response) {
 export async function deleteWorker(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
 
-  const existing = await prisma.worker.findUnique({ where: { id } });
+  const existing = await prisma.worker.findUnique({
+    where: { id },
+    include: { _count: { select: { assignments: true } } },
+  });
   if (!existing) {
     throw notFound("Data mitra pekerja tidak ditemukan.");
+  }
+  if (existing._count.assignments > 0) {
+    throw conflict(
+      "RESOURCE_IN_USE",
+      `Mitra "${existing.name}" masih tercatat pada ${existing._count.assignments} riwayat penugasan sehingga tidak dapat dihapus.`,
+    );
   }
 
   await prisma.worker.delete({ where: { id } });

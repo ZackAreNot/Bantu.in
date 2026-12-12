@@ -122,44 +122,67 @@ export function CategoriesTab() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nama Kategori (misal: Kurir Instan)"
-            className="h-11 rounded-[10px] border border-input bg-[#F5EFE6] text-[#3E2723] placeholder:text-[#795548] px-3 text-sm"
-          />
-          <input
-            required
-            type="number"
-            min={10000}
-            step={5000}
-            value={dailyRate}
-            onChange={(e) => setDailyRate(Number(e.target.value))}
-            placeholder="Tarif Harian (Rp)"
-            className="h-11 rounded-[10px] border border-input bg-[#F5EFE6] text-[#3E2723] placeholder:text-[#795548] px-3 text-sm tabular"
-          />
-          <input
-            required
-            type="number"
-            min={0}
-            step={1000}
-            value={insuranceFeePerDay}
-            onChange={(e) => setInsuranceFeePerDay(Number(e.target.value))}
-            placeholder="Premi Asuransi/Hari (Rp)"
-            className="h-11 rounded-[10px] border border-input bg-[#F5EFE6] px-3 text-sm text-[#3E2723] placeholder:text-[#795548] tabular"
-
-          />
+          <div className="space-y-1">
+            <label htmlFor="cat-name" className="block text-xs font-semibold text-foreground">
+              Nama kategori
+            </label>
+            <input
+              id="cat-name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Misal: Kurir Instan"
+              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="cat-rate" className="block text-xs font-semibold text-foreground">
+              Tarif harian standar (Rp)
+            </label>
+            <input
+              id="cat-rate"
+              required
+              type="number"
+              min={10000}
+              step={5000}
+              value={dailyRate}
+              onChange={(e) => setDailyRate(Number(e.target.value))}
+              placeholder="150000"
+              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 tabular"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="cat-ins" className="block text-xs font-semibold text-foreground">
+              Premi asuransi/hari (Rp)
+            </label>
+            <input
+              id="cat-ins"
+              required
+              type="number"
+              min={0}
+              step={1000}
+              value={insuranceFeePerDay}
+              onChange={(e) => setInsuranceFeePerDay(Number(e.target.value))}
+              placeholder="5000"
+              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 tabular"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <input
-            required
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Deskripsi singkat ruang lingkup kategori..."
-            className="h-11 flex-1 rounded-[10px] border border-input bg-[#F5EFE6] text-[#3E2723] placeholder:text-[#795548] px-3 text-sm"
-          />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1 space-y-1">
+            <label htmlFor="cat-desc" className="block text-xs font-semibold text-foreground">
+              Deskripsi ruang lingkup
+            </label>
+            <input
+              id="cat-desc"
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Deskripsi singkat ruang lingkup kategori..."
+              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+            />
+          </div>
           <label className="inline-flex h-11 items-center gap-2 px-2 text-sm text-foreground">
             <input
               type="checkbox"
@@ -205,6 +228,11 @@ export function CategoriesTab() {
                   <td className="px-4 py-3.5">
                     <p className="font-semibold text-foreground">{cat.name}</p>
                     <p className="text-xs text-muted-foreground">{cat.description}</p>
+                    {cat.workerCount !== undefined || cat.orderCount !== undefined ? (
+                      <p className="mt-1 text-[11px] text-muted-foreground tabular">
+                        {cat.workerCount ?? 0} mitra · {cat.orderCount ?? 0} pesanan
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3.5 font-semibold tabular">
                     {formatRupiah(cat.dailyRate)}

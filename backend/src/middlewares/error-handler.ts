@@ -82,6 +82,19 @@ export function errorHandler(
     }
   }
 
+  if (
+    err instanceof Prisma.PrismaClientUnknownRequestError &&
+    (err.message.includes('code: "23001"') ||
+      err.message.includes("violates RESTRICT setting of foreign key constraint"))
+  ) {
+    return sendError(
+      res,
+      409,
+      "RESOURCE_IN_USE",
+      "Data tidak dapat dihapus karena masih digunakan oleh pesanan terkait.",
+    );
+  }
+
   if (err instanceof SyntaxError && "body" in err) {
     return sendError(res, 400, "VALIDATION_FAILED", "Format JSON request tidak valid.");
   }

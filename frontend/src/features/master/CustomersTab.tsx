@@ -293,7 +293,7 @@ export function CustomersTab() {
                             setTopUpTargetId(c.id);
                             setTopUpAmount(250000);
                           }}
-                          className="inline-flex h-11 items-center gap-1 rounded-[10px] bg-secondary px-3 text-xs font-semibold text-[#1b512d] hover:bg-mint/40"
+                          className="inline-flex h-11 items-center gap-1 rounded-[10px] bg-secondary px-3 text-xs font-semibold text-[#1b512d] hover:bg-[#cfe9b4]"
                         >
                           <Wallet className="size-3.5" />
                           Top-up

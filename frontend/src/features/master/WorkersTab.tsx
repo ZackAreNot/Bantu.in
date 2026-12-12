@@ -171,10 +171,8 @@ export function WorkersTab() {
             {categories.map((cat) => {
               const checked = selectedCategoryIds.includes(cat.id);
               return (
-                <button
+                <label
                   key={cat.id}
-                  type="button"
-                  onClick={() => toggleCategory(cat.id)}
                   className={`inline-flex h-11 items-center gap-2 rounded-[10px] border px-3.5 text-xs font-semibold transition-colors ${
                     checked
                       ? "border-primary bg-secondary text-[#1b512d]"
@@ -184,11 +182,11 @@ export function WorkersTab() {
                   <input
                     type="checkbox"
                     checked={checked}
-                    readOnly
-                    className="size-3.5 accent-primary"
+                    onChange={() => toggleCategory(cat.id)}
+                    className="size-4 accent-primary"
                   />
-                  {cat.name}
-                </button>
+                  <span>{cat.name}</span>
+                </label>
               );
             })}
           </div>

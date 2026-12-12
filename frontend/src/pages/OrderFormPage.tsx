@@ -1,7 +1,496 @@
-import OrderFormFeaturePage from "../features/orders/OrderFormPage";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
+import {
+  calculateOrderPricing,
+  type CategoryDto,
+  type CustomerDto,
+} from "@bantuin/shared";
+import { categoriesApi, customersApi, ordersApi } from "../lib/api";
+import { formatRupiah } from "../lib/format";
+import { useDemoRole } from "../lib/role-context";
+import { PageHeader } from "../components/ui/PageHeader";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { CardSkeleton } from "../components/ui/LoadingSkeleton";
 
-export function OrderFormPage() {
-  return <OrderFormFeaturePage />;
+const DURATION_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+const SCOPE_TEMPLATES = [
+  "Jam kerja pukul 08.00–16.00 WIB dengan istirahat siang.",
+  "Merapikan dan membersihkan area kerja setelah tugas selesai.",
+  "Disediakan makan siang dan air minum di lokasi.",
+  "Perlengkapan kerja standar disiapkan oleh pemesan.",
+] as const;
+
+function getTomorrowIsoDate(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
 }
 
-export default OrderFormPage;
+export function OrderFormPage() {
+  const navigate = useNavigate();
+  const { role } = useDemoRole();
+
+  const [customers, setCustomers] = useState<CustomerDto[]>([]);
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
+  const [loadingRef, setLoadingRef] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
+
+  const [customerId, setCustomerId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [title, setTitle] = useState("");
+  const [locationArea, setLocationArea] = useState("");
+  const [workDate, setWorkDate] = useState(getTomorrowIsoDate);
+  const [durationDays, setDurationDays] = useState(1);
+  const [workersNeeded, setWorkersNeeded] = useState(1);
+  const [taskScope, setTaskScope] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<unknown>(null);
+
+  const loadReferenceData = () => {
+    setLoadingRef(true);
+    setLoadError(null);
+    Promise.all([customersApi.list(), categoriesApi.list(true)])
+      .then(([custRows, catRows]) => {
+        setCustomers(custRows);
+        setCategories(catRows);
+        setCustomerId((prev) => prev || custRows[0]?.id || "");
+        setCategoryId((prev) => prev || catRows[0]?.id || "");
+      })
+      .catch((err) => setLoadError(err))
+      .finally(() => setLoadingRef(false));
+  };
+
+  useEffect(() => {
+    loadReferenceData();
+  }, []);
+
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === customerId) ?? null,
+    [customers, customerId],
+  );
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.id === categoryId) ?? null,
+    [categories, categoryId],
+  );
+
+  const pricing = useMemo(() => {
+    if (!selectedCategory) return null;
+    return calculateOrderPricing({
+      dailyRate: selectedCategory.dailyRate,
+      insuranceFeePerDay: selectedCategory.insuranceFeePerDay,
+      durationDays,
+      workersNeeded,
+    });
+  }, [selectedCategory, durationDays, workersNeeded]);
+
+  const remainingBalance =
+    selectedCustomer && pricing
+      ? selectedCustomer.walletBalance - pricing.escrowAmount
+      : null;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const created = await ordersApi.create({
+        customerId,
+        categoryId,
+        title: title.trim(),
+        taskScope: taskScope.trim(),
+        locationArea: locationArea.trim(),
+        workDate,
+        durationDays,
+        workersNeeded,
+        actorRole: role,
+      });
+      navigate(`/orders/${created.id}`);
+    } catch (err) {
+      setSubmitError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Buat pesanan baru"
+        description="Pilih pemesan, kategori bertarif standar, durasi 1–7 hari, dan jumlah pekerja. Dana ditahan otomatis di escrow."
+        action={
+          <Link
+            to="/orders"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Kembali ke daftar
+          </Link>
+        }
+      />
+
+      {loadingRef ? (
+        <CardSkeleton count={2} />
+      ) : loadError ? (
+        <ErrorAlert error={loadError} onRetry={loadReferenceData} />
+      ) : (
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Kolom Kiri (2/3): Formulir Pesanan */}
+          <div className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
+            <ErrorAlert error={submitError} />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="order-customer"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Pencari jasa (Pemesan)
+                </label>
+                <select
+                  id="order-customer"
+                  required
+                  value={customerId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setCustomerId(nextId);
+                    const cust = customers.find((c) => c.id === nextId);
+                    if (cust && !locationArea) setLocationArea(cust.area);
+                  }}
+                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                >
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {formatRupiah(c.walletBalance)}
+                      {c.isKycVerified ? "" : " (Belum KYC)"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="order-category"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Kategori pekerjaan
+                </label>
+                <select
+                  id="order-category"
+                  required
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name} ({formatRupiah(cat.dailyRate)}/hari)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <label
+                  htmlFor="order-title"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Judul pesanan
+                </label>
+                <input
+                  id="order-title"
+                  required
+                  minLength={5}
+                  maxLength={120}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Contoh: Bantuan Staf Booth Bazar Akhir Pekan"
+                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="order-location"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Area lokasi kerja
+                </label>
+                <input
+                  id="order-location"
+                  required
+                  minLength={3}
+                  maxLength={120}
+                  value={locationArea}
+                  onChange={(e) => setLocationArea(e.target.value)}
+                  placeholder="Contoh: Sukolilo, Surabaya"
+                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="order-date"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Tanggal mulai kerja
+                </label>
+                <input
+                  id="order-date"
+                  type="date"
+                  required
+                  value={workDate}
+                  onChange={(e) => setWorkDate(e.target.value)}
+                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                />
+              </div>
+            </div>
+
+            {/* Durasi 1-7 Hari & Jumlah Pekerja */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <span className="block text-sm font-semibold text-foreground">
+                  Durasi kerja (1–7 hari)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {DURATION_OPTIONS.map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => setDurationDays(days)}
+                      className={`h-11 min-w-11 rounded-[10px] border px-3 text-sm font-semibold tabular transition-colors ${
+                        durationDays === days
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-white text-foreground hover:border-primary"
+                      }`}
+                    >
+                      {days} hr
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="order-workers"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Jumlah mitra dibutuhkan (1–10)
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Kurangi jumlah mitra"
+                    onClick={() => setWorkersNeeded((n) => Math.max(1, n - 1))}
+                    className="inline-flex size-11 items-center justify-center rounded-[10px] border border-border bg-white text-foreground hover:border-primary"
+                  >
+                    <Minus className="size-4" />
+                  </button>
+                  <input
+                    id="order-workers"
+                    type="number"
+                    min={1}
+                    max={10}
+                    required
+                    value={workersNeeded}
+                    onChange={(e) =>
+                      setWorkersNeeded(Math.min(10, Math.max(1, Number(e.target.value) || 1)))
+                    }
+                    className="h-11 w-20 rounded-[10px] border border-input bg-white text-center text-sm font-semibold text-foreground tabular outline-none focus-visible:border-ring"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Tambah jumlah mitra"
+                    onClick={() => setWorkersNeeded((n) => Math.min(10, n + 1))}
+                    className="inline-flex size-11 items-center justify-center rounded-[10px] border border-border bg-white text-foreground hover:border-primary"
+                  >
+                    <Plus className="size-4" />
+                  </button>
+                  <span className="text-sm text-muted-foreground">mitra</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Rincian Lingkup Tugas */}
+            <div className="space-y-2">
+              <label
+                htmlFor="order-scope"
+                className="block text-sm font-semibold text-foreground"
+              >
+                Rincian lingkup tugas (dikunci dalam pesanan)
+              </label>
+              <textarea
+                id="order-scope"
+                required
+                minLength={10}
+                maxLength={1000}
+                rows={4}
+                value={taskScope}
+                onChange={(e) => setTaskScope(e.target.value)}
+                placeholder="Jelaskan tugas utama, jam kerja, dan batasan pekerjaan minimal 10 karakter..."
+                className="w-full rounded-[10px] border border-input bg-white p-3.5 text-sm leading-6 text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {SCOPE_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl}
+                    type="button"
+                    onClick={() =>
+                      setTaskScope((prev) => (prev.trim() ? `${prev.trim()} ${tpl}` : tpl))
+                    }
+                    className="rounded-lg border border-border bg-[#f2f6f2] px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary"
+                  >
+                    + {tpl.slice(0, 38)}...
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+              <Link
+                to="/orders"
+                className="inline-flex h-11 items-center rounded-[10px] border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                Batal
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting || !customerId || !categoryId}
+                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover disabled:opacity-50"
+              >
+                <Wallet className="size-4" aria-hidden="true" />
+                {submitting ? "Menahan Dana Escrow..." : "Buat Pesanan & Tahan Escrow"}
+              </button>
+            </div>
+          </div>
+
+          {/* Kolom Kanan (1/3): Ringkasan Biaya & Escrow Live */}
+          <aside className="space-y-4">
+            <div className="sticky top-22 space-y-4 rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-foreground">
+                  Ringkasan biaya &amp; escrow
+                </h2>
+              </div>
+
+              {selectedCategory && pricing ? (
+                <div className="space-y-2.5 rounded-xl bg-[#f2f6f2] p-4 text-sm tabular">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Tarif harian standar</span>
+                    <span className="font-semibold text-foreground">
+                      {formatRupiah(selectedCategory.dailyRate)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>
+                      Subtotal upah ({durationDays} hr × {workersNeeded} org)
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {formatRupiah(pricing.wageSubtotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>
+                      Premi asuransi ({formatRupiah(selectedCategory.insuranceFeePerDay)}/hr)
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {formatRupiah(pricing.insuranceTotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-border pt-2.5 text-base font-semibold text-[#1b512d]">
+                    <span>Total dana escrow</span>
+                    <span>{formatRupiah(pricing.escrowAmount)}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Estimasi upah bersih per mitra: {formatRupiah(pricing.payoutPerWorker)}
+                  </p>
+                </div>
+              ) : null}
+
+              {selectedCustomer ? (
+                <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">
+                      {selectedCustomer.name}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        selectedCustomer.isKycVerified
+                          ? "bg-success-soft text-[#17462d]"
+                          : "bg-opportunity-soft text-opportunity-foreground"
+                      }`}
+                    >
+                      {selectedCustomer.isKycVerified ? "KYC OK" : "Belum KYC"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground tabular">
+                    <span>Saldo dompet saat ini</span>
+                    <span className="font-semibold text-foreground">
+                      {formatRupiah(selectedCustomer.walletBalance)}
+                    </span>
+                  </div>
+                  {remainingBalance !== null ? (
+                    <div className="flex justify-between text-xs tabular">
+                      <span className="text-muted-foreground">Proyeksi sisa saldo</span>
+                      <span
+                        className={`font-semibold ${
+                          remainingBalance >= 0 ? "text-primary" : "text-destructive"
+                        }`}
+                      >
+                        {formatRupiah(remainingBalance)}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {!selectedCustomer.isKycVerified ? (
+                    <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-opportunity-soft p-2.5 text-xs text-opportunity-foreground">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      <span>
+                        Pemesan belum KYC — submit akan ditolak backend dengan{" "}
+                        <code>KYC_REQUIRED</code>.
+                      </span>
+                    </p>
+                  ) : remainingBalance !== null && remainingBalance < 0 ? (
+                    <div className="mt-2 space-y-1.5 rounded-lg border border-destructive/25 bg-[color-mix(in_srgb,var(--destructive)_7%,var(--card))] p-2.5 text-xs text-destructive">
+                      <p className="font-semibold">
+                        Saldo tidak mencukupi untuk total escrow.
+                      </p>
+                      <p>
+                        Submit akan memicu validasi <code>INSUFFICIENT_BALANCE</code> &amp;
+                        rollback, atau{" "}
+                        <Link to="/master" className="font-semibold underline">
+                          top-up saldo di Master Data
+                        </Link>
+                        .
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#17462d]">
+                      <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+                      Saldo &amp; KYC memenuhi syarat penahanan escrow.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </aside>
+        </form>
+      )}
+    </div>
+  );
+}

@@ -57,6 +57,13 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
   }, [order]);
 
   useEffect(() => {
+    setNote("");
+    setReason("");
+    setActionError(null);
+    setIsEditing(false);
+  }, [order.id]);
+
+  useEffect(() => {
     if (!canAssign) return;
     let active = true;
     setLoadingWorkers(true);
@@ -295,10 +302,11 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             Laporkan Kendala / SOS (Tahan Dana Escrow)
           </p>
           <input
+            aria-label="Alasan laporan SOS"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Alasan laporan SOS wajib diisi..."
-            className="h-11 w-full rounded-[10px] border border-destructive/40 bg-white px-3 text-sm"
+            placeholder="Alasan laporan SOS wajib diisi (min. 5 karakter)..."
+            className="h-11 w-full rounded-[10px] border border-destructive/40 bg-white px-3 text-sm outline-none focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20"
           />
           <button
             type="button"
@@ -335,10 +343,11 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             </option>
           </select>
           <input
+            aria-label="Catatan hasil mediasi"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Catatan hasil mediasi (wajib diisi)..."
-            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+            placeholder="Catatan hasil mediasi wajib diisi (min. 5 karakter)..."
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
           />
           <button
             type="button"
@@ -370,10 +379,11 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
               : `Refund 100% sebesar ${formatRupiah(order.escrowAmount)} akan dikembalikan ke saldo pemesan.`}
           </p>
           <input
+            aria-label="Alasan pembatalan"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Alasan pembatalan wajib diisi..."
-            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+            placeholder="Alasan pembatalan wajib diisi (min. 5 karakter)..."
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
           />
           <button
             type="button"
