@@ -1,0 +1,402 @@
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Pencil,
+  ShieldCheck,
+  UserPlus,
+  XCircle,
+} from "lucide-react";
+import {
+  calculateCancelCompensation,
+  type ActorRole,
+  type DisputeDecision,
+  type OrderDetailDto,
+  type WorkerDto,
+} from "@bantuin/shared";
+import { ordersApi, workersApi } from "../../lib/api";
+import { formatRupiah } from "../../lib/format";
+import { ErrorAlert } from "../../components/ui/ErrorAlert";
+
+interface OrderActionPanelProps {
+  order: OrderDetailDto;
+  actorRole: ActorRole;
+  onUpdated: (updated: OrderDetailDto) => void;
+}
+
+export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPanelProps) {
+  const [availableWorkers, setAvailableWorkers] = useState<WorkerDto[]>([]);
+  const [loadingWorkers, setLoadingWorkers] = useState(false);
+  const [selectedWorkerId, setSelectedWorkerId] = useState("");
+  const [note, setNote] = useState("");
+  const [reason, setReason] = useState("");
+  const [decision, setDecision] = useState<DisputeDecision>("RELEASE_TO_WORKERS");
+
+  // State edit info terbatas (hanya MENUNGGU_MITRA)
+  const [isEditing, setIsEditing] = useState(false);
+  const [title, setTitle] = useState(order.title);
+  const [taskScope, setTaskScope] = useState(order.taskScope);
+  const [locationArea, setLocationArea] = useState(order.locationArea);
+  const [workDate, setWorkDate] = useState(order.workDate.slice(0, 10));
+
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<unknown>(null);
+
+  const canAssign = order.allowedActions.includes("ASSIGN");
+  const canCheckIn = order.allowedActions.includes("CHECK_IN");
+  const canComplete = order.allowedActions.includes("COMPLETE");
+  const canCancel = order.allowedActions.includes("CANCEL");
+  const canReportSos = order.allowedActions.includes("REPORT_SOS");
+  const canResolveDispute = order.allowedActions.includes("RESOLVE_DISPUTE");
+
+  useEffect(() => {
+    setTitle(order.title);
+    setTaskScope(order.taskScope);
+    setLocationArea(order.locationArea);
+    setWorkDate(order.workDate.slice(0, 10));
+  }, [order]);
+
+  useEffect(() => {
+    if (!canAssign) return;
+    let active = true;
+    setLoadingWorkers(true);
+    workersApi
+      .list({ categoryId: order.category.id, availableOnly: true })
+      .then((list) => {
+        if (!active) return;
+        const assignedIds = new Set(order.assignments.map((a) => a.workerId));
+        const eligible = list.filter((w) => !assignedIds.has(w.id));
+        setAvailableWorkers(eligible);
+        setSelectedWorkerId(eligible[0]?.id ?? "");
+      })
+      .catch((err) => {
+        if (active) setActionError(err);
+      })
+      .finally(() => {
+        if (active) setLoadingWorkers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canAssign, order.category.id, order.assignments]);
+
+  async function runMutation(fn: () => Promise<OrderDetailDto>, resetFields = true) {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const updated = await fn();
+      if (resetFields) {
+        setNote("");
+        setReason("");
+        setIsEditing(false);
+      }
+      onUpdated(updated);
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const cancelPreview = calculateCancelCompensation({
+    status: order.status,
+    dailyRateSnapshot: order.dailyRateSnapshot,
+    escrowAmount: order.escrowAmount,
+    assignedWorkersCount: order.assignedWorkersCount,
+  });
+
+  return (
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Panel Aksi Transaksi</h2>
+          <p className="text-xs text-muted-foreground">
+            Peran aktif: <span className="font-semibold text-foreground">{actorRole}</span>
+          </p>
+        </div>
+        {order.status === "MENUNGGU_MITRA" && (
+          <button
+            type="button"
+            onClick={() => setIsEditing((v) => !v)}
+            className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
+          >
+            <Pencil className="size-3.5" />
+            {isEditing ? "Tutup Edit" : "Edit Info"}
+          </button>
+        )}
+      </div>
+
+      <ErrorAlert error={actionError} />
+
+      {/* Form Edit Terbatas saat MENUNGGU_MITRA */}
+      {isEditing && order.status === "MENUNGGU_MITRA" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            runMutation(() =>
+              ordersApi.updateInfo(order.id, {
+                title,
+                taskScope,
+                locationArea,
+                workDate,
+                actorRole,
+              }),
+            );
+          }}
+          className="space-y-3 rounded-xl border border-border bg-[#f2f6f2] p-4"
+        >
+          <p className="text-xs font-semibold text-foreground">
+            Edit Informasi Pesanan (Hanya sebelum terkonfirmasi)
+          </p>
+          <input
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Judul pekerjaan"
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          />
+          <textarea
+            required
+            rows={2}
+            value={taskScope}
+            onChange={(e) => setTaskScope(e.target.value)}
+            placeholder="Ruang lingkup tugas"
+            className="w-full rounded-[10px] border border-input bg-white p-3 text-sm"
+          />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input
+              required
+              value={locationArea}
+              onChange={(e) => setLocationArea(e.target.value)}
+              placeholder="Area lokasi"
+              className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
+            />
+            <input
+              required
+              type="date"
+              value={workDate}
+              onChange={(e) => setWorkDate(e.target.value)}
+              className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+          >
+            {submitting ? "Menyimpan..." : "Simpan Perubahan"}
+          </button>
+        </form>
+      )}
+
+      {/* 1. ASSIGN MITRA */}
+      {canAssign && (
+        <div className="space-y-2.5 rounded-xl border border-border bg-opportunity-soft/60 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+            <span>
+              Tugaskan Mitra ({order.assignedWorkersCount}/{order.workersNeeded} terisi)
+            </span>
+          </div>
+          {loadingWorkers ? (
+            <p className="text-xs text-muted-foreground">Memuat daftar mitra sesuai keahlian...</p>
+          ) : availableWorkers.length === 0 ? (
+            <p className="text-xs text-destructive">
+              Tidak ada mitra tersedia dengan keahlian kategori ini. Tambah/aktifkan di Master Data.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <select
+                value={selectedWorkerId}
+                onChange={(e) => setSelectedWorkerId(e.target.value)}
+                className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
+              >
+                {availableWorkers.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name} — {w.area} ({w.isKycVerified ? "KYC Terverifikasi" : "Belum KYC"})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={submitting || !selectedWorkerId}
+                onClick={() =>
+                  runMutation(() =>
+                    ordersApi.assign(order.id, { workerId: selectedWorkerId, actorRole }),
+                  )
+                }
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+              >
+                <UserPlus className="size-4" />
+                {submitting ? "Menugaskan..." : "Tugaskan Mitra"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. CHECK-IN & AKTIFKAN ASURANSI */}
+      {canCheckIn && (
+        <div className="space-y-2.5 rounded-xl border border-primary/30 bg-secondary/40 p-4">
+          <p className="text-xs font-semibold text-foreground">
+            Mulai Pekerjaan &amp; Aktifkan Polis Asuransi Mikro
+          </p>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Catatan check-in (opsional)"
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() =>
+              runMutation(() => ordersApi.checkIn(order.id, { actorRole, note: note || undefined }))
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+          >
+            <ShieldCheck className="size-4" />
+            {submitting ? "Memproses Check-in..." : "Check-in & Aktifkan Polis"}
+          </button>
+        </div>
+      )}
+
+      {/* 3. COMPLETE & CAIRKAN UPAH */}
+      {canComplete && (
+        <div className="space-y-2.5 rounded-xl border border-primary/35 bg-success-soft p-4">
+          <p className="text-xs font-semibold text-[#17462d]">
+            Selesaikan Pesanan &amp; Cairkan Upah Escrow ke Mitra
+          </p>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Catatan penyelesaian pekerjaan (opsional)"
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() =>
+              runMutation(() =>
+                ordersApi.complete(order.id, { actorRole, note: note || undefined }),
+              )
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+          >
+            <CheckCircle2 className="size-4" />
+            {submitting ? "Mencairkan Upah..." : "Check-out & Selesaikan Pesanan"}
+          </button>
+        </div>
+      )}
+
+      {/* 4. REPORT SOS (SENGKETA) */}
+      {canReportSos && (
+        <div className="space-y-2.5 rounded-xl border border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4">
+          <p className="text-xs font-semibold text-destructive">
+            Laporkan Kendala / SOS (Tahan Dana Escrow)
+          </p>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Alasan laporan SOS wajib diisi..."
+            className="h-11 w-full rounded-[10px] border border-destructive/40 bg-white px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={submitting || !reason.trim()}
+            onClick={() =>
+              runMutation(() =>
+                ordersApi.reportSos(order.id, { reason: reason.trim(), actorRole }),
+              )
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            <AlertTriangle className="size-4" />
+            {submitting ? "Mengirim SOS..." : "Laporkan SOS (Sengketa)"}
+          </button>
+        </div>
+      )}
+
+      {/* 5. RESOLVE DISPUTE */}
+      {canResolveDispute && (
+        <div className="space-y-2.5 rounded-xl border border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4">
+          <p className="text-xs font-semibold text-destructive">
+            Mediasi Sengketa Escrow ({formatRupiah(order.escrowAmount)})
+          </p>
+          <select
+            value={decision}
+            onChange={(e) => setDecision(e.target.value as DisputeDecision)}
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          >
+            <option value="RELEASE_TO_WORKERS">
+              Cairkan Upah ke Mitra (Status → SELESAI)
+            </option>
+            <option value="REFUND_CUSTOMER">
+              Refund Penuh ke Pemesan (Status → DIBATALKAN)
+            </option>
+          </select>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Catatan hasil mediasi (wajib diisi)..."
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={submitting || !note.trim()}
+            onClick={() =>
+              runMutation(() =>
+                ordersApi.resolveDispute(order.id, {
+                  decision,
+                  note: note.trim(),
+                  actorRole,
+                }),
+              )
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+          >
+            <ShieldCheck className="size-4" />
+            {submitting ? "Memproses Mediasi..." : "Putuskan Sengketa"}
+          </button>
+        </div>
+      )}
+
+      {/* 6. CANCEL ORDER */}
+      {canCancel && (
+        <div className="space-y-2.5 rounded-xl border border-border bg-muted/60 p-4">
+          <p className="text-xs font-semibold text-foreground">Batalkan Pesanan</p>
+          <p className="text-xs text-muted-foreground tabular">
+            {order.status === "TERKONFIRMASI"
+              ? `Kompensasi 20% (${formatRupiah(cancelPreview.compensationPerWorker)}/mitra, total ${formatRupiah(cancelPreview.totalCompensation)}) diberikan ke mitra. Sisa refund ke pemesan: ${formatRupiah(cancelPreview.refundToCustomer)}.`
+              : `Refund 100% sebesar ${formatRupiah(order.escrowAmount)} akan dikembalikan ke saldo pemesan.`}
+          </p>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Alasan pembatalan wajib diisi..."
+            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={submitting || !reason.trim()}
+            onClick={() =>
+              runMutation(() =>
+                ordersApi.cancel(order.id, { reason: reason.trim(), actorRole }),
+              )
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-destructive/40 bg-white px-4 text-sm font-semibold text-destructive hover:bg-red-50 disabled:opacity-50"
+          >
+            <XCircle className="size-4" />
+            {submitting ? "Membatalkan..." : "Batalkan Pesanan"}
+          </button>
+        </div>
+      )}
+
+      {order.allowedActions.length === 0 && (
+        <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
+          Pesanan berada pada status akhir (<strong>{order.status}</strong>). Tidak ada aksi
+          lanjutan yang tersedia.
+        </div>
+      )}
+    </div>
+  );
+}
