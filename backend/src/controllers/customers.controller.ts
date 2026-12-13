@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { CUSTOMER_TYPES, type CustomerDto } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { conflict, notFound } from "../lib/app-error.js";
+import { conflict, forbidden, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -75,6 +75,14 @@ export async function updateCustomer(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const body = parseWithSchema(customerUpdateSchema, req.body);
 
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    if (req.authUser.role !== "CUSTOMER" || req.authUser.customerId !== id) {
+      throw forbidden("Anda hanya dapat mengubah profil pencari jasa milik sendiri.");
+    }
+    delete body.isKycVerified;
+    delete body.walletBalance;
+  }
+
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing) {
     throw notFound("Data pencari jasa tidak ditemukan.");
@@ -91,6 +99,12 @@ export async function updateCustomer(req: Request, res: Response) {
 export async function topUpCustomerWallet(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const { amount } = parseWithSchema(topUpSchema, req.body);
+
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    if (req.authUser.role !== "CUSTOMER" || req.authUser.customerId !== id) {
+      throw forbidden("Anda hanya dapat mengisi saldo dompet milik sendiri.");
+    }
+  }
 
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing) {
@@ -109,6 +123,9 @@ export async function topUpCustomerWallet(req: Request, res: Response) {
 
 export async function deleteCustomer(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    throw forbidden("Hanya admin yang dapat menghapus data pemesan.");
+  }
 
   const existing = await prisma.customer.findUnique({
     where: { id },

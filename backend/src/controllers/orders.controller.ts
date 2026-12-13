@@ -9,6 +9,7 @@ import {
   type OrderStatus,
 } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
+import { forbidden } from "../lib/app-error.js";
 import { sendPaginated, sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 import {
@@ -31,6 +32,8 @@ const listOrdersQuerySchema = z.object({
   search: z.string().trim().optional().default(""),
   status: z.enum(ORDER_STATUSES).optional(),
   categoryId: z.string().uuid("Filter kategori tidak valid.").optional(),
+  customerId: z.string().uuid("Filter pemesan tidak valid.").optional(),
+  workerId: z.string().uuid("Filter mitra tidak valid.").optional(),
   sortBy: z.enum(["createdAt", "workDate", "escrowAmount"]).optional().default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
   page: z.coerce.number().int().min(1).optional().default(1),
@@ -101,6 +104,8 @@ export async function listOrders(req: Request, res: Response) {
     search: req.query.search ?? "",
     status: req.query.status || undefined,
     categoryId: req.query.categoryId || undefined,
+    customerId: req.query.customerId || undefined,
+    workerId: req.query.workerId || undefined,
     sortBy: req.query.sortBy || undefined,
     sortOrder: req.query.sortOrder || undefined,
     page: req.query.page || undefined,
@@ -110,11 +115,23 @@ export async function listOrders(req: Request, res: Response) {
   const where: Prisma.OrderWhereInput = {
     ...(query.status ? { status: query.status } : {}),
     ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(query.customerId ? { customerId: query.customerId } : {}),
+    ...(query.workerId
+      ? {
+          assignments: {
+            some: {
+              workerId: query.workerId,
+              status: { not: "CANCELLED" },
+            },
+          },
+        }
+      : {}),
     ...(query.search
       ? {
           OR: [
             { orderCode: { contains: query.search, mode: "insensitive" } },
             { title: { contains: query.search, mode: "insensitive" } },
+            { taskScope: { contains: query.search, mode: "insensitive" } },
             { locationArea: { contains: query.search, mode: "insensitive" } },
             { customer: { name: { contains: query.search, mode: "insensitive" } } },
           ],
@@ -146,11 +163,13 @@ export async function listOrders(req: Request, res: Response) {
     id: row.id,
     orderCode: row.orderCode,
     title: row.title,
+    taskScope: row.taskScope,
     locationArea: row.locationArea,
     workDate: row.workDate.toISOString(),
     durationDays: row.durationDays,
     workersNeeded: row.workersNeeded,
     assignedWorkersCount: row.assignments.length,
+    dailyRateSnapshot: row.dailyRateSnapshot,
     escrowAmount: row.escrowAmount,
     status: row.status as OrderStatus,
     createdAt: row.createdAt.toISOString(),
@@ -165,6 +184,26 @@ export async function listOrders(req: Request, res: Response) {
   });
 }
 
+async function assertOrderOwnershipForCustomer(orderId: string, customerId: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { customerId: true },
+  });
+  if (order && order.customerId !== customerId) {
+    throw forbidden("Anda hanya dapat mengelola pesanan yang Anda buat sendiri.");
+  }
+}
+
+async function assertOrderAssignedToWorker(orderId: string, workerId: string) {
+  const assignment = await prisma.orderAssignment.findFirst({
+    where: { orderId, workerId, status: { not: "CANCELLED" } },
+    select: { id: true },
+  });
+  if (!assignment) {
+    throw forbidden("Aksi ini hanya dapat dilakukan oleh mitra yang ditugaskan pada pesanan ini.");
+  }
+}
+
 export async function getOrderById(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const detail = await getOrderDetail(id);
@@ -172,56 +211,142 @@ export async function getOrderById(req: Request, res: Response) {
 }
 
 export async function createOrderHandler(req: Request, res: Response) {
-  const body = parseWithSchema(createOrderSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser?.role === "WORKER") {
+    throw forbidden("Akun Mitra Pekerja tidak dapat membuat pesanan jasa.");
+  }
+
+  const rawBody =
+    authUser?.role === "CUSTOMER" && authUser.customerId
+      ? { ...req.body, customerId: authUser.customerId, actorRole: "CUSTOMER" }
+      : authUser?.role === "ADMIN"
+        ? { ...req.body, actorRole: "ADMIN" }
+        : req.body;
+
+  const body = parseWithSchema(createOrderSchema, rawBody);
   const detail = await createOrder(body);
   return sendSuccess(res, detail, 201);
 }
 
 export async function updateOrderInfoHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(updateOrderInfoSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser?.role === "WORKER") {
+    throw forbidden("Hanya pencari jasa pemilik pesanan atau admin yang dapat mengubah pesanan.");
+  }
+  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
+    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  }
+
+  const body = parseWithSchema(updateOrderInfoSchema, {
+    ...req.body,
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await updateOrderInfo(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function assignWorkerHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(assignWorkerSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser?.role === "CUSTOMER") {
+    throw forbidden("Pengambilan pekerjaan dilakukan oleh mitra pekerja atau penugasan admin.");
+  }
+
+  const rawBody =
+    authUser?.role === "WORKER" && authUser.workerId
+      ? { ...req.body, workerId: authUser.workerId, actorRole: "WORKER" }
+      : authUser?.role === "ADMIN"
+        ? { ...req.body, actorRole: "ADMIN" }
+        : req.body;
+
+  const body = parseWithSchema(assignWorkerSchema, rawBody);
   const detail = await assignWorker(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function checkInOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(checkInSchema, req.body ?? {});
+  const authUser = req.authUser;
+  if (authUser?.role === "CUSTOMER") {
+    throw forbidden("Check-in pekerjaan dilakukan oleh mitra pekerja atau admin operasional.");
+  }
+  if (authUser?.role === "WORKER" && authUser.workerId) {
+    await assertOrderAssignedToWorker(id, authUser.workerId);
+  }
+
+  const body = parseWithSchema(checkInSchema, {
+    ...(req.body ?? {}),
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await checkInOrder(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function completeOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(completeSchema, req.body ?? {});
+  const authUser = req.authUser;
+  if (authUser?.role === "WORKER") {
+    throw forbidden("Konfirmasi selesai & pencairan upah dilakukan oleh pemesan atau admin.");
+  }
+  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
+    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  }
+
+  const body = parseWithSchema(completeSchema, {
+    ...(req.body ?? {}),
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await completeOrder(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function cancelOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(cancelSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser?.role === "WORKER") {
+    throw forbidden("Pembatalan pesanan hanya dapat diajukan oleh pemesan atau admin.");
+  }
+  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
+    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  }
+
+  const body = parseWithSchema(cancelSchema, {
+    ...req.body,
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await cancelOrder(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function reportSosHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(reportSosSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
+    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  } else if (authUser?.role === "WORKER" && authUser.workerId) {
+    await assertOrderAssignedToWorker(id, authUser.workerId);
+  }
+
+  const body = parseWithSchema(reportSosSchema, {
+    ...req.body,
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await reportSos(id, body);
   return sendSuccess(res, detail);
 }
 
 export async function resolveDisputeHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const body = parseWithSchema(resolveDisputeSchema, req.body);
+  const authUser = req.authUser;
+  if (authUser && authUser.role !== "ADMIN") {
+    throw forbidden("Hanya Admin / Mediator yang berwenang memutuskan penyelesaian sengketa SOS.");
+  }
+
+  const body = parseWithSchema(resolveDisputeSchema, {
+    ...req.body,
+    actorRole: authUser?.role ?? req.body?.actorRole,
+  });
   const detail = await resolveDispute(id, body);
   return sendSuccess(res, detail);
 }

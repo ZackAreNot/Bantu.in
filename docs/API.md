@@ -50,6 +50,10 @@
 | HTTP | `error.code` | Kapan Digunakan |
 | ---: | --- | --- |
 | 400 | `VALIDATION_FAILED` | Payload/query tidak lolos validasi Zod (isi `fieldErrors` per field) |
+| 401 | `UNAUTHORIZED` | Token Bearer tidak ada, tidak valid, atau kedaluwarsa |
+| 401 | `INVALID_CREDENTIALS` | Email atau kata sandi saat login tidak cocok |
+| 403 | `FORBIDDEN` | Peran akun tidak berwenang melakukan aksi atau mengubah milik pengguna lain |
+| 409 | `EMAIL_ALREADY_EXISTS` | Email sudah digunakan akun lain saat registrasi |
 | 400 | `KYC_REQUIRED` | Pemesan atau Mitra belum terverifikasi KYC (`isKycVerified === false`) |
 | 400 | `INSUFFICIENT_BALANCE` | Saldo pemesan kurang dari `escrowAmount` |
 | 400 | `SKILL_MISMATCH` | Mitra tidak memiliki keahlian kategori pesanan di `WorkerCategory` |
@@ -63,8 +67,11 @@
 
 ---
 
-## 2. Health Check
+## 2. Health Check & Autentikasi
 - `GET /api/health` → `{ "data": { "status": "ok", "database": "connected" } }`
+- `POST /api/auth/login` → masuk dengan `{ email, password }`, mengembalikan `{ token, user }`.
+- `POST /api/auth/register` → registrasi `CUSTOMER` atau `WORKER` (`name`, `email`, `password`, `area`, `phone`, `customerType` / `categoryIds`), membuat `User` + profil terkait dalam 1 `prisma.$transaction`, mengembalikan `{ token, user }`.
+- `GET /api/auth/me` *(Bearer token wajib)* → mengambil profil akun terkini (termasuk saldo dompet, status KYC, ketersediaan, & keahlian M:N).
 
 ---
 
@@ -103,6 +110,8 @@ Seluruh dropdown di formulir dan filter frontend **wajib** mengambil data dari e
 | `search` | string | `""` | Cari *case-insensitive* pada `orderCode`, `title`, `locationArea`, atau `customer.name` |
 | `status` | `OrderStatus` | *(semua)* | Filter berdasarkan status |
 | `categoryId` | UUID | *(semua)* | Filter berdasarkan kategori |
+| `customerId` | UUID | *(semua)* | Filter pesanan milik pemesan tertentu (dipakai ruang kerja Pencari Jasa) |
+| `workerId` | UUID | *(semua)* | Filter pesanan yang menugaskan mitra tertentu (dipakai ruang kerja Mitra) |
 | `sortBy` | `createdAt` \| `workDate` \| `escrowAmount` | `createdAt` | Kolom pengurutan |
 | `sortOrder` | `asc` \| `desc` | `desc` | Arah pengurutan |
 | `page` | integer ≥ 1 | `1` | Nomor halaman |
