@@ -3,8 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, MapPin, Shield, User, Users } from "lucide-react";
 import type { OrderDetailDto } from "@bantuin/shared";
 import { ordersApi } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
 import { formatDate, formatRupiah } from "../lib/format";
-import { useDemoRole } from "../lib/role-context";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
@@ -15,7 +15,7 @@ import { OrderActivityTimeline } from "../features/orders/OrderActivityTimeline"
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { role } = useDemoRole();
+  const { user, refreshUser } = useAuth();
 
   const [order, setOrder] = useState<OrderDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -244,7 +244,16 @@ export function OrderDetailPage() {
 
           {/* Kolom Kanan (1/3): Panel Aksi Status */}
           <div>
-            <OrderActionPanel order={order} actorRole={role} onUpdated={setOrder} />
+            {user ? (
+              <OrderActionPanel
+                order={order}
+                user={user}
+                onUpdated={(updated) => {
+                  setOrder(updated);
+                  void refreshUser();
+                }}
+              />
+            ) : null}
           </div>
         </div>
       )}

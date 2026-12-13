@@ -3,12 +3,14 @@ import { z } from "zod";
 import { CUSTOMER_TYPES, type AuthResponseDto } from "@bantuin/shared";
 import {
   AUTH_USER_INCLUDE,
+  canUseAccount,
   hashPassword,
   serializeAuthUser,
   signAuthToken,
   verifyPassword,
 } from "../lib/auth.js";
 import { AppError, badRequest, conflict, unauthorized } from "../lib/app-error.js";
+import { profilePhoneSchema } from "../lib/profile-phone.js";
 import { prisma } from "../lib/prisma.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
@@ -27,7 +29,7 @@ const registerSchema = z
     email: z.string().trim().toLowerCase().email("Masukkan alamat email yang valid.").max(120),
     password: z.string().min(6, "Kata sandi minimal 6 karakter.").max(128),
     area: z.string().trim().min(2, "Area lokasi minimal 2 karakter.").max(100),
-    phone: z.string().trim().min(8, "Nomor telepon minimal 8 karakter.").max(25),
+    phone: profilePhoneSchema,
     customerType: z.enum(CUSTOMER_TYPES).optional().default("INDIVIDUAL"),
     categoryIds: z.array(z.string().uuid("Kategori keahlian tidak valid.")).optional().default([]),
   })
@@ -49,7 +51,7 @@ export async function loginHandler(req: Request, res: Response) {
     include: AUTH_USER_INCLUDE,
   });
 
-  if (!user || !verifyPassword(body.password, user.passwordHash)) {
+  if (!user || !canUseAccount(user.id) || !verifyPassword(body.password, user.passwordHash)) {
     throw new AppError(
       401,
       "INVALID_CREDENTIALS",

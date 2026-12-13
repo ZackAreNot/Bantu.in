@@ -9,6 +9,7 @@ import {
   type OrderStatus,
 } from "@bantuin/shared";
 import { categoriesApi, dashboardApi } from "../lib/api";
+import { getRoleHomePath, useAuth } from "../lib/auth-context";
 import { formatDateTime } from "../lib/format";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CardSkeleton, TableSkeleton } from "../components/ui/LoadingSkeleton";
@@ -23,6 +24,8 @@ import {
 const AUTO_REFRESH_SECONDS = 15;
 
 export function DashboardPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -46,6 +49,7 @@ export function DashboardPage() {
 
   const loadSummary = useCallback(
     async (isInitial = false) => {
+      if (!isAdmin) return;
       if (isInitial) setLoading(true);
       setRefreshing(true);
       setError(null);
@@ -61,28 +65,54 @@ export function DashboardPage() {
         setSecondsLeft(AUTO_REFRESH_SECONDS);
       }
     },
-    [categoryId, status],
+    [isAdmin, categoryId, status],
   );
 
   useEffect(() => {
-    loadSummary(true);
-  }, [loadSummary]);
+    if (isAdmin) {
+      void loadSummary(true);
+    } else {
+      setLoading(false);
+    }
+  }, [isAdmin, loadSummary]);
 
   // Auto-refresh setiap 15 detik saat tab aktif, dibersihkan saat unmount
   useEffect(() => {
-    if (paused) return;
+    if (!isAdmin || paused) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [isAdmin, paused]);
 
   useEffect(() => {
-    if (!paused && secondsLeft === 0 && !refreshing) {
-      loadSummary(false);
+    if (isAdmin && !paused && secondsLeft === 0 && !refreshing) {
+      void loadSummary(false);
     }
-  }, [paused, secondsLeft, refreshing, loadSummary]);
+  }, [isAdmin, paused, secondsLeft, refreshing, loadSummary]);
+
+  if (user && !isAdmin) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Dashboard"
+        />
+        <EmptyState
+          title="Akses terbatas untuk Admin"
+          description="Dashboard tersedia untuk admin dan mediator."
+          action={
+            <Link
+              to={getRoleHomePath(user.role)}
+              className="inline-flex h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            >
+              Kembali ke ruang kerja Anda
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   const sengketaCount =
     summary?.byStatus.find((item) => item.status === "SENGKETA")?.count ?? 0;
@@ -91,8 +121,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard monitoring"
-        description="Ringkasan global seluruh pesanan, dana escrow aktif, upah cair, dan mitra tersedia langsung dari PostgreSQL."
+        title="Dashboard"
         action={
           <Link
             to="/orders/new"
@@ -151,18 +180,18 @@ export function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="tabular">
-            {paused
-              ? "Auto-refresh dijeda"
-              : `Auto-refresh dalam ${secondsLeft} dtk`}
-            {lastUpdated ? ` · Update ${formatDateTime(lastUpdated)}` : ""}
-          </span>
+          {lastUpdated ? (
+            <time dateTime={lastUpdated.toISOString()} className="tabular">
+              Diperbarui {formatDateTime(lastUpdated)}
+            </time>
+          ) : null}
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Lanjutkan pembaruan otomatis" : "Jeda pembaruan otomatis"}
             className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
           >
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+            {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
             {paused ? "Lanjutkan" : "Jeda"}
           </button>
           <button
@@ -172,7 +201,7 @@ export function DashboardPage() {
             className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-xs font-semibold text-secondary-foreground hover:bg-[#cfe9b4] disabled:opacity-50"
           >
             <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
+            Perbarui
           </button>
         </div>
       </div>
@@ -184,8 +213,7 @@ export function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
             <p className="font-semibold">
-              Terdapat {sengketaCount} pesanan dalam status SENGKETA (SOS) yang menahan dana
-              escrow dan membutuhkan mediasi.
+              {sengketaCount} pesanan perlu mediasi.
             </p>
           </div>
           <Link
@@ -205,7 +233,7 @@ export function DashboardPage() {
       ) : !summary ? null : summary.totals.totalOrders === 0 && !hasFilter ? (
         <EmptyState
           title="Belum ada pesanan tercatat"
-          description="Mulai buat pesanan pertama untuk melihat statistik escrow, penugasan mitra, dan aktivitas transaksi secara otomatis."
+          description="Buat pesanan pertama untuk mulai memantau aktivitas."
           action={
             <Link
               to="/orders/new"

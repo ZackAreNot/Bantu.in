@@ -10,6 +10,7 @@ import {
   type PaginationMeta,
 } from "@bantuin/shared";
 import { categoriesApi, ordersApi } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
 import { formatDate, formatRupiah } from "../lib/format";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
@@ -38,6 +39,7 @@ const SORT_PRESETS: { value: SortPreset; label: string }[] = [
 ];
 
 export function OrdersPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const search = searchParams.get("search") ?? "";
@@ -113,6 +115,8 @@ export function OrdersPage() {
         search: search || undefined,
         status,
         categoryId: categoryId || undefined,
+        customerId: user?.role === "CUSTOMER" ? (user.customerId ?? undefined) : undefined,
+        workerId: user?.role === "WORKER" ? (user.workerId ?? undefined) : undefined,
         sortBy,
         sortOrder,
         page,
@@ -128,7 +132,19 @@ export function OrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, categoryId, sortBy, sortOrder, page, limit, updateParams]);
+  }, [
+    search,
+    status,
+    categoryId,
+    user?.role,
+    user?.customerId,
+    user?.workerId,
+    sortBy,
+    sortOrder,
+    page,
+    limit,
+    updateParams,
+  ]);
 
   useEffect(() => {
     loadOrders();
@@ -136,20 +152,35 @@ export function OrdersPage() {
 
   const hasFilters = Boolean(search || status || categoryId);
   const currentSortPreset = `${sortBy}:${sortOrder}` as SortPreset;
+  const pageTitle =
+    user?.role === "CUSTOMER"
+      ? "Pesanan saya"
+      : user?.role === "WORKER"
+        ? "Tugas saya"
+        : "Semua pesanan";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Daftar pesanan"
-        description="Cari, filter, urutkan, dan pantau seluruh pesanan kerja jangka pendek (1–7 hari)."
+        title={pageTitle}
         action={
-          <Link
-            to="/orders/new"
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Buat pesanan
-          </Link>
+          user?.role === "WORKER" ? (
+            <Link
+              to="/explore"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+            >
+              <Search className="size-4" aria-hidden="true" />
+              Cari pekerjaan baru
+            </Link>
+          ) : (
+            <Link
+              to="/orders/new"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Buat pesanan
+            </Link>
+          )
         }
       />
 
@@ -279,11 +310,19 @@ export function OrdersPage() {
         <TableSkeleton rows={limit} />
       ) : orders.length === 0 ? (
         <EmptyState
-          title={hasFilters ? "Tidak ada pesanan cocok dengan filter" : "Belum ada pesanan"}
+          title={
+            hasFilters
+              ? "Tidak ada pesanan cocok dengan filter"
+              : user?.role === "WORKER"
+                ? "Belum ada tugas yang Anda ambil"
+                : "Belum ada pesanan"
+          }
           description={
             hasFilters
               ? "Coba ubah kata kunci pencarian atau reset filter status/kategori."
-              : "Buat pesanan baru untuk memulai alur escrow dan penugasan mitra."
+              : user?.role === "WORKER"
+                ? "Jelajahi portal pekerjaan terbuka untuk memilih tugas sesuai keahlian Anda."
+                : "Buat pesanan baru untuk memulai alur escrow dan penugasan mitra."
           }
           action={
             hasFilters ? (
@@ -297,6 +336,13 @@ export function OrdersPage() {
               >
                 Reset filter
               </button>
+            ) : user?.role === "WORKER" ? (
+              <Link
+                to="/explore"
+                className="inline-flex h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+              >
+                Cari pekerjaan terbuka
+              </Link>
             ) : (
               <Link
                 to="/orders/new"

@@ -5,10 +5,14 @@ import {
   listWorkers,
   updateWorker,
 } from "../controllers/workers.controller.js";
+import { requireRole } from "../middlewares/auth.js";
+
+const adminOnly = requireRole("ADMIN");
+const workerOrAdmin = requireRole("WORKER", "ADMIN");
 
 export const workersRouter = Router();
 
-workersRouter.get("/", listWorkers);
-workersRouter.post("/", createWorker);
-workersRouter.put("/:id", updateWorker);
-workersRouter.delete("/:id", deleteWorker);
+workersRouter.get("/", adminOnly, listWorkers);
+workersRouter.post("/", adminOnly, createWorker);
+workersRouter.put("/:id", workerOrAdmin, updateWorker);
+workersRouter.delete("/:id", adminOnly, deleteWorker);

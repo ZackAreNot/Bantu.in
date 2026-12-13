@@ -73,8 +73,8 @@ rounded:
 **bantu.in** menggunakan pendekatan desain *light-only* yang tenang, operasional, dan bebas gimmick — selaras dengan *design system* Rintara namun membawa identitas merek **bantu.in** (ikon geometris **B**) dan domain **kerja harian 1–7 hari dengan Escrow, Asuransi Mikro, KYC, Kompensasi Batal 20%, & SOS**.
 
 - **Dua dunia yang saling terhubung**:
-  1. **Public Gateway (`PublicLayout`)** di `/` — beranda marketplace yang memperkenalkan penawaran, form pencarian kerja (`search` + `categoryId` → `/orders`), kategori & tarif aktif dari Neon DB, gateway 2 sisi (*Mitra Pekerja* vs *Pencari Jasa*), dan 3 mekanisme inti *bantu.in*.
-  2. **Operational Workspace (`AppShell`)** di `/dashboard`, `/orders`, `/orders/new`, `/orders/:id`, dan `/master` — sidebar netral, header ringkas, *Demo Role Switcher*, tabel tenang, dan timeline `ActivityLog`.
+  1. **Public Gateway (`PublicLayout`)** di `/` — beranda marketplace yang memperkenalkan penawaran, pencarian ke `/explore`, tarif harian tiap kategori, dan tautan pendaftaran Pencari Jasa serta Mitra Pekerja.
+  2. **Operational Workspace (`AppShell`)** di `/dashboard`, `/orders`, `/orders/new`, `/orders/:id`, dan `/master` — sidebar dengan menu sesuai peran, header akun yang ringkas, tabel, dan riwayat pesanan.
 - **Aturan Tonal Grouping**: utamakan perubahan warna latar hijau lembut (`#F6F8F6`, `#EDF2EE`, `#F2F6F2`, `#E5F1E8`, `#E8F0E9`, `#DEF4C6`) dan jarak lega dibanding garis pembatas bertumpuk.
 - **Tanpa klaim palsu & tanpa efek berlebihan**: dilarang memakai *neon glow*, *glassmorphism* berlebihan, gradient text, testimoni fiktif, atau animasi scroll-reveal yang menunda konten.
 - **Tipografi Figtree tunggal**: seluruh heading, body (`>= 16px`), label, dan tabel memakai **Figtree**. Semua nominal Rupiah (`Rp 150.000`), durasi, kuota, dan angka KPI wajib menggunakan `tabular-nums` (`.tabular`).
@@ -104,9 +104,9 @@ Status **tidak pernah** mengandalkan warna saja — selalu kombinasi **border ha
 ## 4. Navigasi & Rute Aplikasi
 
 ### Public Navigation (`PublicLayout` — `/`)
-- Header publik selebar `max-w-[80rem]` di atas halaman; dalam `220px` pertama scroll, header menyusut (*condense*) halus menjadi *floating frosted bar* dengan border `#D9E1DA` dan bayangan struktural tipis (menggunakan `requestAnimationFrame` dan menghormati `prefers-reduced-motion`).
-- Menu desktop: **Kategori**, **Untuk mitra**, **Cara kerja**, **Daftar pesanan**, **Dashboard**, ditambah tombol aksi utama Forest **Buat pesanan** (`/orders/new`).
-- Footer berwarna Deep Pine (`#143D24`) dengan `BantuinLogo tone="inverse"` dan 3 kolom tautan nyata.
+- Header publik menampilkan **Cari pekerjaan**, **Kategori**, **Cara kerja**, dan tindakan akun. Saat pengguna menggulir, header menyusut dengan bingkai tipis.
+- Footer Deep Pine (`#143D24`) menampilkan logo dan tautan utama.
+- Halaman masuk memakai formulir email dan kata sandi. Foto pekerja lokal tampil di samping formulir pada layar lebar. Kredensial percobaan ada di README.
 
 ### Operational Workspace (`AppShell`)
 - `/dashboard` — **Dashboard Monitoring** (Anggota 3: KPI, filter global, rekap status & kategori, auto-refresh 15 detik).
@@ -123,6 +123,6 @@ Status **tidak pernah** mengandalkan warna saja — selalu kombinasi **border ha
 - **4 State UI wajib di setiap halaman data**:
   1. **Loading** (`CardSkeleton` / `TableSkeleton`)
   2. **Empty** (`EmptyState` dengan CTA yang jelas)
-  3. **Error & Validasi API** (`ErrorAlert` menampilkan `code`, `message`, `fieldErrors` tanpa menghapus isian form yang valid)
+  3. **Error & Validasi API** (`ErrorAlert` menampilkan pesan dan rincian validasi yang bisa ditindaklanjuti, sambil mempertahankan isian form yang valid)
   4. **Submitting** (disable tombol saat `fetch` berlangsung, sambil tetap mengandalkan validasi transaksional backend)
 - **Motion**: transisi warna/border/opacity `150ms–200ms`; `prefers-reduced-motion` menonaktifkan transisi bergerak; `backdrop-blur` dinonaktifkan otomatis di layar sempit (`< 48rem`) demi performa perangkat kelas menengah/bawah.

@@ -51,7 +51,7 @@ Agar realistis dikerjakan dalam 2 minggu oleh 4 mahasiswa dan 100% memenuhi kete
 - **Escrow & Dompet (`walletBalance`)**: simulasi saldo Rupiah integer di tabel `Customer` & `Worker` (termasuk fitur top-up saldo demo di Master Data agar mudah menguji *positive* & *negative case* saldo tidak cukup).
 - **Verifikasi Identitas Dua Arah (KYC)**: disimulasikan lewat flag `isKycVerified` yang divalidasi ketat di backend sebelum transaksi.
 - **Check-in / Check-out GPS & Asuransi Mikro**: disimulasikan lewat timestamp `checkedInAt`/`checkedOutAt`, status `insuranceActive`, dan nomor polis otomatis `POL-<orderCode>-<urutan>`.
-- **Konteks Peran (Demo Role Switcher)**: pergantian konteks aktor (`Pencari Jasa`, `Mitra`, `Admin/Mediator`) di topbar untuk merekam `actorRole` pada `ActivityLog` tanpa perlu login berlapis (mempercepat demo *end-to-end* di 1 browser).
+- **Akun dan peran**: pengguna masuk sebagai Pencari Jasa, Mitra, atau Admin/Mediator. Menu dan tindakan mengikuti peran akun, dan setiap transaksi mencatat `actorRole` di `ActivityLog`. Kredensial pengujian tersedia di README.
 
 ### 3.3 Explicitly Out of Scope (Jangan Dibangun di MVP)
 - Integrasi payment gateway nyata (Midtrans/Xendit/VA bank).
@@ -82,7 +82,7 @@ Agar realistis dikerjakan dalam 2 minggu oleh 4 mahasiswa dan 100% memenuhi kete
 1. **Integritas Transaksi**: tidak boleh ada kondisi saldo terpotong tapi pesanan gagal terbuat, atau upah cair dua kali pada request berulang.
 2. **Keandalan Antarmuka**: setiap halaman menampilkan *loading skeleton*, *empty state*, pesan error & validasi per-field dari API, dan proteksi tombol saat *submitting*.
 3. **Keterbacaan Kode (25% Nilai Individu)**: kode terstruktur rapi per layer (`routes` → `controllers` → `domain` → `prisma`), minim abstraksi rumit, memakai TypeScript ketat dengan kontrak bersama di `shared/src/contracts.ts`.
-4. **Siap Demo di Localhost**: cukup 1 perintah `npm run dev` di root monorepo untuk menyalakan Express (`:3001`) dan Vite React (`:5173`) yang terhubung ke Neon PostgreSQL.
+4. **Siap Demo di Localhost**: cukup 1 perintah `npm run dev` di root monorepo untuk menyalakan Express (`:3001`) dan Vite React (`:5175`) yang terhubung ke Neon PostgreSQL.
 
 ---
 
@@ -117,7 +117,7 @@ Agar realistis dikerjakan dalam 2 minggu oleh 4 mahasiswa dan 100% memenuhi kete
 | Anggota | Area Kepemilikan | Deliverable Utama |
 | --- | --- | --- |
 | **Anggota 1 — Putri Permata Sabila (`5027251047`)** | Product, Pemodelan, **UI/UX Design FE**, QA & Presentasi (`docs/`, `README.md`, `backend/prisma/seed.ts`, `docs/screenshots/`) | Analisis masalah (25 poin), pemodelan ERD/state machine/wireframe 5 halaman (30 poin), penyempurnaan data demo `seed.ts`, eksekusi 3 skenario uji + Postman/`curl` + screenshot, dan slide presentasi |
-| **Anggota 2 — Maulana Zaki Putra Zakaria (`5027251009`)** | Tech Lead: Database, Seluruh Backend Express & Pondasi FE (`shared/`, `backend/prisma/schema.prisma`, `backend/src/**`, `frontend/src/lib/`, `frontend/src/components/`) | Kontrak TS bersama, skema Prisma 7 tabel & migrasi Neon, state machine `lifecycle.ts`, 7 aksi `prisma.$transaction`, seluruh REST API & `/api/dashboard/summary`, deploy Vercel, plus setup Vite/Router/Tailwind, `api.ts` (Fetch API), `PublicLayout`, `LandingPage`, `AppShell`, & komponen UI dasar |
+| **Anggota 2 — Maulana Zaki Putra Zakaria (`5027251009`)** | Tech Lead: Database, Seluruh Backend Express & Pondasi FE (`shared/`, `backend/prisma/schema.prisma`, `backend/src/**`, `frontend/src/lib/`, `frontend/src/components/`) | Kontrak TS bersama, skema Prisma 8 tabel & migrasi Neon, state machine `lifecycle.ts`, 7 aksi `prisma.$transaction`, seluruh REST API & `/api/dashboard/summary`, deploy Vercel, plus setup Vite/Router/Tailwind, `api.ts` (Fetch API), `PublicLayout`, `LandingPage`, `AppShell`, & komponen UI dasar |
 | **Anggota 3 — Tafidah Hasna Mumtazah (`5027251025`)** | Frontend — Monitoring & Alur Pemesanan (`frontend/src/features/dashboard/`, `DashboardPage`, `OrdersPage`, `OrderFormPage`) | Halaman Dashboard Monitoring (KPI, filter global, rekap status/kategori, auto-refresh 15 detik), Daftar Pesanan (search/filter/sort/pagination), dan Form Buat Pesanan + live kalkulator escrow |
 | **Anggota 4 — Azita Zahwa Zahida Asmoro (`5027251058`)** | Frontend — Eksekusi Pesanan & Master Data (`frontend/src/features/orders/` detail/aksi, `frontend/src/features/master/`, `OrderDetailPage`, `MasterPage`) | Halaman Detail Pesanan (`/orders/:id`, panel aksi status kontekstual, penugasan mitra, polis asuransi, timeline `ActivityLog`) dan Master Data CRUD 3 tab (Kategori & Tarif, Pemesan + Top-up Saldo, Mitra + keahlian M:N) |
 

@@ -49,6 +49,7 @@ MENUNGGU_MITRA ──(assign cukup kuota)──► TERKONFIRMASI ──(cancel: 
 ### Aturan 1 — Batasi Perpindahan Status (State Machine Guard)
 - Tidak ada endpoint generik `PATCH /api/orders/:id { status }`.
 - Setiap aksi wajib memanggil `assertOrderTransition(currentStatus, targetStatus)` dari `backend/src/domain/lifecycle.ts`.
+- Penugasan mitra dilakukan oleh Admin. Mitra dapat mengambil lowongan untuk dirinya sendiri. Keputusan mediasi hanya bisa disimpan Admin yang telah masuk dan mengisi catatan mediasi.
 - Transisi di luar `ORDER_TRANSITIONS` (termasuk mencoba `complete` saat `SENGKETA` atau `check-in` saat `MENUNGGU_MITRA`) wajib mengembalikan **`409 Conflict`** dengan kode `INVALID_STATE_TRANSITION`.
 
 ### Aturan 2 — Periksa Batas Berdasarkan Data Tersimpan
@@ -56,6 +57,7 @@ Semua pengecekan membaca kondisi terbaru dari PostgreSQL **di dalam transaksi**:
 1. **Validasi Buat Pesanan (`createOrder`)**:
    - `Category` harus ada dan `isActive === true`.
    - `Customer` harus ada dan `isKycVerified === true` (jika tidak → `400 KYC_REQUIRED`).
+   - Tanggal mulai harus hari ini atau setelahnya menurut waktu Asia/Jakarta. Jika jadwal pesanan lama diubah, aturan yang sama berlaku pada tanggal baru.
    - `durationDays` wajib integer `1..7`; `workersNeeded` wajib integer `1..10`.
    - Hitung `escrowAmount` di server (abaikan nominal dari client).
    - Wajib `customer.walletBalance >= escrowAmount` (jika kurang → `400 INSUFFICIENT_BALANCE`, seluruh transaksi di-*rollback*).
@@ -70,6 +72,7 @@ Semua pengecekan membaca kondisi terbaru dari PostgreSQL **di dalam transaksi**:
 
 ### Aturan 3 — Cegah Tindakan Ganda atau Bertentangan
 1. **Anti Penugasan Ganda**: `@@unique([orderId, workerId])` pada `OrderAssignment` + pengecekan dalam transaksi mencegah 1 mitra ditugaskan 2 kali pada pesanan yang sama (`409 DUPLICATE_ASSIGNMENT`).
+   Transaksi penugasan dan pembatalan mengunci baris pesanan sebelum membaca penugasan aktif agar kuota dan ketersediaan mitra tetap konsisten saat aksi bersamaan.
 2. **Anti Aksi Berulang (*Double Complete / Double Cancel / Double Check-in*)**:
    - Di dalam `prisma.$transaction`, baca ulang `order` terbaru (atau gunakan *conditional update* `where: { id, status: expectedStatus }`).
    - Jika `updateMany` mengembalikan `count === 0` (karena status sudah berubah oleh request pertama), lempar `409 INVALID_STATE_TRANSITION` sehingga transaksi batal dan **upah mitra tidak pernah cair 2x** / **refund tidak pernah masuk 2x**.

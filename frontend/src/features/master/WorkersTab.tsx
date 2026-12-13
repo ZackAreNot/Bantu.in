@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { CategoryDto, WorkerDto } from "@bantuin/shared";
+import { MOBILE_PHONE_ERROR, normalizeMobilePhone, type CategoryDto, type WorkerDto } from "@bantuin/shared";
 import { categoriesApi, workersApi } from "../../lib/api";
 import { formatRupiah } from "../../lib/format";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
@@ -71,6 +71,13 @@ export function WorkersTab() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const previousPhone = workers.find((item) => item.id === editingId)?.phone;
+    const phoneChanged = phone !== previousPhone;
+    if (phoneChanged && normalizeMobilePhone(phone) === null) {
+      setError(new Error(MOBILE_PHONE_ERROR));
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -78,7 +85,7 @@ export function WorkersTab() {
         await workersApi.update(editingId, {
           name,
           area,
-          phone,
+          phone: phoneChanged ? phone : undefined,
           isKycVerified,
           isAvailable,
           categoryIds: selectedCategoryIds,
@@ -154,6 +161,11 @@ export function WorkersTab() {
             className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
           />
           <input
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            aria-label="Nomor HP atau WhatsApp"
+            maxLength={25}
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -165,7 +177,7 @@ export function WorkersTab() {
         {/* Multi-select Keahlian (Relasi Many-to-Many WorkerCategory) */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-foreground">
-            Pilih Keahlian Kategori (Relasi Many-to-Many — minimal 1):
+            Pilih minimal satu keahlian
           </p>
           <div className="flex flex-wrap gap-2">
             {categories.map((cat) => {
@@ -238,7 +250,7 @@ export function WorkersTab() {
             <thead className="border-b border-border bg-[#f2f6f2] text-xs font-semibold text-muted-foreground">
               <tr>
                 <th className="px-4 py-3.5">Mitra</th>
-                <th className="px-4 py-3.5">Keahlian (M:N)</th>
+                <th className="px-4 py-3.5">Keahlian</th>
                 <th className="px-4 py-3.5">Status &amp; Dompet</th>
                 <th className="px-4 py-3.5 text-right">Aksi</th>
               </tr>

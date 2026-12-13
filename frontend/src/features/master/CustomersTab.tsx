@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
-import type { CustomerDto, CustomerType } from "@bantuin/shared";
+import { MOBILE_PHONE_ERROR, normalizeMobilePhone, type CustomerDto, type CustomerType } from "@bantuin/shared";
 import { customersApi } from "../../lib/api";
 import { formatRupiah } from "../../lib/format";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
@@ -63,6 +63,13 @@ export function CustomersTab() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const previousPhone = items.find((item) => item.id === editingId)?.phone;
+    const phoneChanged = phone !== previousPhone;
+    if (phoneChanged && normalizeMobilePhone(phone) === null) {
+      setError(new Error(MOBILE_PHONE_ERROR));
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -71,7 +78,7 @@ export function CustomersTab() {
           name,
           type,
           area,
-          phone,
+          phone: phoneChanged ? phone : undefined,
           isKycVerified,
         });
       } else {
@@ -167,6 +174,11 @@ export function CustomersTab() {
             className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
           />
           <input
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            aria-label="Nomor HP atau WhatsApp"
+            maxLength={25}
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}

@@ -54,6 +54,7 @@
 | 401 | `INVALID_CREDENTIALS` | Email atau kata sandi saat login tidak cocok |
 | 403 | `FORBIDDEN` | Peran akun tidak berwenang melakukan aksi atau mengubah milik pengguna lain |
 | 409 | `EMAIL_ALREADY_EXISTS` | Email sudah digunakan akun lain saat registrasi |
+| 409 | `PHONE_ALREADY_EXISTS` | Nomor HP sudah dipakai oleh pemesan atau mitra, termasuk bila format penulisannya berbeda |
 | 400 | `KYC_REQUIRED` | Pemesan atau Mitra belum terverifikasi KYC (`isKycVerified === false`) |
 | 400 | `INSUFFICIENT_BALANCE` | Saldo pemesan kurang dari `escrowAmount` |
 | 400 | `SKILL_MISMATCH` | Mitra tidak memiliki keahlian kategori pesanan di `WorkerCategory` |
@@ -77,7 +78,9 @@
 
 ## 3. Master Data & Sumber Dropdown (CRUD)
 
-Seluruh dropdown di formulir dan filter frontend **wajib** mengambil data dari endpoint berikut:
+Seluruh dropdown di formulir dan filter frontend mengambil data dari endpoint berikut. Daftar pemesan dan mitra serta penambahan dan penghapusan data master memerlukan akun Admin. Kategori dapat dibaca publik. Pemesan dapat mengubah profil dan mengisi saldo sendiri. Mitra dapat memperbarui profilnya sendiri.
+
+`phone` menerima nomor seluler Indonesia dengan awalan `08`, `62`, atau `+62`. Spasi, tanda hubung, titik, dan tanda kurung diabaikan. Nomor baru disimpan dengan awalan `08` dan harus unik di antara pemesan dan mitra. Aturan ini juga berlaku saat registrasi dan perubahan nomor.
 
 ### 3.1 Kategori Pekerjaan (`/api/categories`)
 - `GET /api/categories?activeOnly=true|false` — daftar kategori & tarif standar (`dailyRate`, `insuranceFeePerDay`, `workerCount`, `orderCount`).
@@ -119,7 +122,7 @@ Seluruh dropdown di formulir dan filter frontend **wajib** mengambil data dari e
 
 ### 4.2 Detail Pesanan (Parameter URL)
 `GET /api/orders/:id`
-- Mengembalikan data lengkap `Order`, relasi `customer`, `category`, daftar `assignments` (beserta info `worker`, status polis asuransi mikro, `payoutAmount`), daftar `activityLogs` urut terbaru, serta daftar `allowedActions` berdasarkan status saat ini.
+- Mengembalikan data lengkap `Order`, relasi `customer`, `category`, daftar `assignments` (beserta info `worker`, status polis asuransi mikro, `payoutAmount`), daftar `activityLogs` urut terbaru, serta daftar `allowedActions` berdasarkan status saat ini untuk Admin, pemesan pemilik, dan mitra yang terkait. Tampilan publik menyertakan ringkasan lowongan tanpa data penugasan pribadi, log, dan alasan sengketa.
 
 ### 4.3 Buat Pesanan (Transaksional + Hold Escrow)
 `POST /api/orders`
@@ -132,37 +135,44 @@ Seluruh dropdown di formulir dan filter frontend **wajib** mengambil data dari e
   "locationArea": "Sukolilo, Surabaya",
   "workDate": "2026-12-10",
   "durationDays": 2,
-  "workersNeeded": 2,
-  "actorRole": "CUSTOMER"
+  "workersNeeded": 2
 }
 ```
 - **Transaksi**: cek KYC & saldo → kurangi `Customer.walletBalance` → simpan `Order` (`MENUNGGU_MITRA`) → tulis `ActivityLog`.
+- `workDate` menggunakan format `YYYY-MM-DD` dan harus hari ini atau setelahnya menurut waktu Asia/Jakarta.
 - **Negative Case**: saldo kurang → `400 INSUFFICIENT_BALANCE` (rollback total).
 
 ### 4.4 Edit Info Pesanan Terbatas
 `PUT /api/orders/:id`
-- Hanya diizinkan saat `status === MENUNGGU_MITRA`. Hanya mengubah `title`, `taskScope`, `locationArea`, dan `workDate` (tidak boleh mengubah `status` atau nominal biaya/escrow secara langsung).
+- Hanya diizinkan saat `status === MENUNGGU_MITRA`. Hanya mengubah `title`, `taskScope`, `locationArea`, dan `workDate`. Jika tanggal diubah, tanggal baru harus hari ini atau setelahnya menurut waktu Asia/Jakarta.
 
 ---
 
 ## 5. Operasi Bisnis Transaksional (Named Actions)
 
-Semua endpoint berikut berjalan dalam `prisma.$transaction`, memvalidasi state machine & batas data di dalam transaksi, dan menulis `ActivityLog`:
+Aksi dan perubahan pesanan membutuhkan sesi Bearer. Peran pada log diambil dari akun yang masuk.
+
+- Admin dapat menugaskan mitra, menjalankan tindakan operasional, dan memutuskan mediasi.
+- Pemesan dapat membuat pesanan serta mengedit, membatalkan, menyelesaikan, atau melaporkan SOS pada pesanannya sendiri.
+- Mitra dapat mengambil pekerjaan untuk dirinya, lalu check-in atau melapor SOS pada tugasnya sendiri. Nilai `workerId` berasal dari sesi saat mitra mengambil pekerjaan.
+- Mediasi hanya dapat diputuskan Admin. Isi catatan mediasi minimal lima karakter.
+
+Aksi berikut memvalidasi status dan batas data serta mencatat `ActivityLog` dalam satu transaksi.
 
 | Method & Endpoint | Body Request | Efek Transaksi | Negative Case Utama |
 | --- | --- | --- | --- |
-| `POST /api/orders/:id/assign` | `{ workerId, actorRole? }` | Buat `OrderAssignment`, set `worker.isAvailable = false`, jika kuota penuh ubah `Order` → `TERKONFIRMASI`, tulis log | `409 QUOTA_FULL`, `409 DUPLICATE_ASSIGNMENT`, `409 WORKER_UNAVAILABLE`, `400 SKILL_MISMATCH`, `400 KYC_REQUIRED` |
-| `POST /api/orders/:id/check-in` | `{ actorRole?, note? }` | `TERKONFIRMASI` → `BERLANGSUNG`, set `CHECKED_IN` + `insuranceActive = true` + `insurancePolicyCode` pada tiap assignment, tulis log | `409 INVALID_STATE_TRANSITION` (misal masih `MENUNGGU_MITRA` atau sudah `BERLANGSUNG`) |
-| `POST /api/orders/:id/complete` | `{ actorRole?, note? }` | `BERLANGSUNG` → `SELESAI`, cairkan upah ke tiap `Worker.walletBalance`, `completedJobsCount + 1`, `isAvailable = true`, tutup polis, tulis log | `409 INVALID_STATE_TRANSITION` (termasuk **request berulang** saat sudah `SELESAI` atau terblokir `SENGKETA`) |
-| `POST /api/orders/:id/cancel` | `{ actorRole?, reason }` | `MENUNGGU_MITRA` → `DIBATALKAN` (refund 100%); `TERKONFIRMASI` → `DIBATALKAN` (kompensasi 20% tarif 1 hari per mitra + refund sisanya + bebaskan mitra), tulis log | `409 INVALID_STATE_TRANSITION` (sudah `BERLANGSUNG` / `SELESAI` / `DIBATALKAN`) |
-| `POST /api/orders/:id/report-sos` | `{ actorRole?, reason }` | `BERLANGSUNG` → `SENGKETA` (simpan `disputeReason`, escrow tertahan), tulis log | `409 INVALID_STATE_TRANSITION` |
-| `POST /api/orders/:id/resolve-dispute` | `{ decision: "RELEASE_TO_WORKERS" \| "REFUND_CUSTOMER", note, actorRole? }` | `SENGKETA` → `SELESAI` (cairkan upah) atau `DIBATALKAN` (refund penuh ke pemesan), bebaskan mitra & tutup polis, tulis log | `409 INVALID_STATE_TRANSITION`, `400 VALIDATION_FAILED` |
+| `POST /api/orders/:id/assign` | `{ workerId } untuk Admin` | Buat `OrderAssignment`, set `worker.isAvailable = false`, jika kuota penuh ubah `Order` → `TERKONFIRMASI`, tulis log | `409 QUOTA_FULL`, `409 DUPLICATE_ASSIGNMENT`, `409 WORKER_UNAVAILABLE`, `400 SKILL_MISMATCH`, `400 KYC_REQUIRED` |
+| `POST /api/orders/:id/check-in` | `{ note? }` | `TERKONFIRMASI` → `BERLANGSUNG`, set `CHECKED_IN` + `insuranceActive = true` + `insurancePolicyCode` pada tiap assignment, tulis log | `409 INVALID_STATE_TRANSITION` (misal masih `MENUNGGU_MITRA` atau sudah `BERLANGSUNG`) |
+| `POST /api/orders/:id/complete` | `{ note? }` | `BERLANGSUNG` → `SELESAI`, cairkan upah ke tiap `Worker.walletBalance`, `completedJobsCount + 1`, `isAvailable = true`, tutup polis, tulis log | `409 INVALID_STATE_TRANSITION` (termasuk **request berulang** saat sudah `SELESAI` atau terblokir `SENGKETA`) |
+| `POST /api/orders/:id/cancel` | `{ reason }` | `MENUNGGU_MITRA` → `DIBATALKAN` (refund 100%); `TERKONFIRMASI` → `DIBATALKAN` (kompensasi 20% tarif 1 hari per mitra + refund sisanya + bebaskan mitra), tulis log | `409 INVALID_STATE_TRANSITION` (sudah `BERLANGSUNG` / `SELESAI` / `DIBATALKAN`) |
+| `POST /api/orders/:id/report-sos` | `{ reason }` | `BERLANGSUNG` → `SENGKETA` (simpan `disputeReason`, escrow tertahan), tulis log | `409 INVALID_STATE_TRANSITION` |
+| `POST /api/orders/:id/resolve-dispute` | `{ decision: "RELEASE_TO_WORKERS" \| "REFUND_CUSTOMER", note }` | `SENGKETA` → `SELESAI` (cairkan upah) atau `DIBATALKAN` (refund penuh ke pemesan), bebaskan mitra & tutup polis, tulis log | `409 INVALID_STATE_TRANSITION`, `400 VALIDATION_FAILED` |
 
 ---
 
 ## 6. Dashboard Monitoring (Agregasi Global)
 
-`GET /api/dashboard/summary?categoryId=&status=`
+`GET /api/dashboard/summary?categoryId=&status=` memerlukan akun Admin.
 
 - Menghitung agregasi langsung di PostgreSQL menggunakan `groupBy` / `aggregate` terhadap **seluruh baris** yang cocok dengan filter (tidak terpengaruh `page`/`limit` pagination).
 - Struktur response:

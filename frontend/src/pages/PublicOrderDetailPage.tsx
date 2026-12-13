@@ -188,74 +188,39 @@ export function PublicOrderDetailPage() {
 
                 <div className="mt-6 border-t border-border pt-6">
                   <h2 className="text-base font-semibold text-foreground">
-                    Rincian lingkup tugas
+                    Tugas
                   </h2>
                   <p className="mt-2 whitespace-pre-line text-base leading-7 text-foreground/85">
                     {order.taskScope}
                   </p>
                 </div>
 
-                <div className="mt-6 grid gap-3 border-t border-border pt-6 sm:grid-cols-2">
-                  <div className="rounded-xl bg-[#f2f6f2] p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[#1b512d]">
+                {order.status === "MENUNGGU_MITRA" || order.status === "TERKONFIRMASI" ? (
+                  <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-2">
                       <Wallet className="size-4 text-primary" aria-hidden="true" />
-                      <span>Dana aman di escrow</span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                      Total dana {formatRupiah(order.escrowAmount)} sudah ditahan dari saldo pemesan
-                      dan otomatis cair ke dompet mitra saat pekerjaan selesai.
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[#f2f6f2] p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[#1b512d]">
+                      Dana ditahan di escrow
+                    </span>
+                    <span className="inline-flex items-center gap-2">
                       <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-                      <span>Polis asuransi kerja mikro</span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                      Premi {formatRupiah(order.insuranceFeeSnapshot)}/hari ditanggung pemesan.
-                      Nomor polis terbit otomatis saat mitra check-in.
-                    </p>
+                      Asuransi aktif saat check-in
+                    </span>
                   </div>
-                </div>
+                ) : null}
               </article>
-
-              {/* Assigned workers preview */}
-              {order.assignments.length > 0 ? (
-                <section className="rounded-xl border border-border bg-white p-6">
-                  <h2 className="text-base font-semibold text-foreground">
-                    Mitra yang sudah tergabung ({order.assignedWorkersCount}/{order.workersNeeded})
-                  </h2>
-                  <ul className="mt-4 divide-y divide-border">
-                    {order.assignments.map((item) => (
-                      <li key={item.id} className="flex items-center justify-between gap-3 py-3">
-                        <div>
-                          <p className="font-semibold text-foreground">{item.worker.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.worker.area} · {item.worker.completedJobsCount} pekerjaan selesai
-                          </p>
-                        </div>
-                        <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-[#1b512d]">
-                          {item.status}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
             </div>
 
             {/* Right 1/3: Sticky Role-Contextual Action Card */}
             <aside className="space-y-4 rounded-xl border border-border bg-white p-6 shadow-[0_18px_46px_-40px_rgb(27_81_45/0.8)] lg:sticky lg:top-24">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   Upah bersih per mitra
                 </p>
                 <p className="mt-1 text-3xl font-bold tracking-[-0.025em] text-[#1b512d] tabular">
                   {formatRupiah(netWorkerWage)}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground tabular">
-                  Tarif standar {formatRupiah(order.dailyRateSnapshot)}/hari × {order.durationDays}{" "}
-                  hari (tanpa potongan asuransi dari upah)
+                  {formatRupiah(order.dailyRateSnapshot)} per hari × {order.durationDays} hari
                 </p>
               </div>
 
@@ -268,20 +233,12 @@ export function PublicOrderDetailPage() {
                       <CheckCircle2 className="size-4 shrink-0 text-primary" />
                       Pekerjaan berhasil diambil!
                     </p>
-                    <p className="mt-1 text-xs leading-5">
-                      Anda tercatat pada penugasan pesanan ini. Lanjutkan check-in di ruang kerja
-                      tugas saat tiba di lokasi.
-                    </p>
                   </div>
                 ) : null}
 
                 {/* Case 1: Guest */}
                 {!user ? (
                   <div className="space-y-3">
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      Masuk sebagai <strong>Mitra Pekerja</strong> untuk mengambil pekerjaan ini,
-                      atau sebagai <strong>Pencari Jasa</strong> untuk membuat pesanan serupa.
-                    </p>
                     <Link
                       to={`/login?next=${encodeURIComponent(`/explore/${order.id}`)}`}
                       className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
@@ -293,7 +250,7 @@ export function PublicOrderDetailPage() {
                       to="/register?role=WORKER"
                       className="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-border bg-white px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                     >
-                      Daftar akun mitra baru
+                      Daftar jadi mitra
                     </Link>
                   </div>
                 ) : user.role === "WORKER" ? (
@@ -308,7 +265,7 @@ export function PublicOrderDetailPage() {
                         to={`/orders/${order.id}`}
                         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
                       >
-                        Buka di Ruang Kerja Tugas
+                        Lihat tugas
                         <ArrowRight className="size-4" aria-hidden="true" />
                       </Link>
                     </div>
@@ -316,33 +273,26 @@ export function PublicOrderDetailPage() {
                     <div className="space-y-3">
                       {!workerHasMatchingSkill ? (
                         <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                          Kategori <strong>{order.category.name}</strong> belum ada di daftar
-                          keahlian profil Anda. Anda bisa menambahkannya di{" "}
+                          Pekerjaan ini memerlukan keahlian <strong>{order.category.name}</strong>.{" "}
                           <Link to="/profile" className="font-semibold underline">
-                            Profil &amp; Keahlian
-                          </Link>{" "}
-                          atau tetap klik tombol untuk menguji validasi <code>SKILL_MISMATCH</code>.
+                            Perbarui keahlian
+                          </Link>
                         </p>
                       ) : null}
                       <button
                         type="button"
-                        disabled={claiming}
+                        disabled={claiming || !workerHasMatchingSkill}
                         onClick={handleClaimJob}
                         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
                       >
                         <UserPlus className="size-4" aria-hidden="true" />
                         {claiming ? "Memproses pengambilan..." : "Ambil Pekerjaan Ini"}
                       </button>
-                      <p className="text-xs leading-5 text-muted-foreground">
-                        Sistem memverifikasi KYC, status ketersediaan, dan kesesuaian keahlian Anda
-                        secara atomik di backend.
-                      </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       <p className="rounded-xl bg-muted/60 p-3.5 text-sm text-muted-foreground">
-                        Lowongan ini sudah tidak menerima mitra baru (status:{" "}
-                        <strong>{order.status}</strong>).
+                        Lowongan ini sudah ditutup.
                       </p>
                       <Link
                         to="/explore"
@@ -357,10 +307,6 @@ export function PublicOrderDetailPage() {
                   <div className="space-y-3">
                     {isOwnerCustomer ? (
                       <>
-                        <p className="text-sm text-muted-foreground">
-                          Ini adalah pesanan yang Anda buat. Kelola status, edit detail, atau
-                          konfirmasi penyelesaian di ruang kerja.
-                        </p>
                         <Link
                           to={`/orders/${order.id}`}
                           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
@@ -371,10 +317,6 @@ export function PublicOrderDetailPage() {
                       </>
                     ) : (
                       <>
-                        <p className="text-sm text-muted-foreground">
-                          Anda masuk sebagai <strong>Pencari Jasa</strong>. Ingin memesan tenaga
-                          harian di kategori {order.category.name}?
-                        </p>
                         <Link
                           to="/orders/new"
                           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
@@ -388,15 +330,11 @@ export function PublicOrderDetailPage() {
                 ) : (
                   /* Case 4: Signed-in ADMIN */
                   <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      Anda masuk sebagai <strong>Admin / Mediator</strong>. Kelola penugasan mitra,
-                      log transaksi, atau mediasi SOS dari ruang kerja operasional.
-                    </p>
                     <Link
                       to={`/orders/${order.id}`}
                       className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
                     >
-                      Buka di Ruang Kerja Admin
+                      Kelola pesanan
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
                   </div>

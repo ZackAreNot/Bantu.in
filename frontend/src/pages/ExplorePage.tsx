@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  BriefcaseBusiness,
   Filter,
   Plus,
   RotateCcw,
@@ -147,17 +146,9 @@ export function ExplorePage() {
       <section className="border-b border-border/80 bg-[#edf3ee]">
         <div className="mx-auto flex max-w-[80rem] flex-col gap-5 px-4 py-8 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-10">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 rounded-lg bg-[#def4c6] px-2.5 py-1 text-xs font-semibold text-[#1b512d]">
-              <BriefcaseBusiness className="size-3.5" aria-hidden="true" />
-              Portal Pekerjaan Jangka Pendek (1–7 Hari)
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-foreground sm:text-4xl">
-              Cari pekerjaan lokal yang upahnya sudah terkunci di escrow
+            <h1 className="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
+              Cari pekerjaan
             </h1>
-            <p className="mt-2.5 text-base leading-7 text-muted-foreground">
-              Bandingkan kategori, lokasi, durasi, dan upah bersih per mitra sebelum mengambil
-              pekerjaan. Polis asuransi kecelakaan kerja mikro aktif otomatis saat check-in.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -167,14 +158,14 @@ export function ExplorePage() {
                 className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
               >
                 <Plus className="size-4" aria-hidden="true" />
-                Pasang pesanan baru
+                Buat pesanan
               </Link>
             ) : user?.role === "WORKER" ? (
               <Link
                 to="/orders"
                 className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
               >
-                Lihat tugas saya
+                Tugas saya
               </Link>
             ) : (
               <>
@@ -188,7 +179,7 @@ export function ExplorePage() {
                   to="/orders/new"
                   className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-border bg-white px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                  Pasang kebutuhan jasa
+                  Buat pesanan
                 </Link>
               </>
             )}
@@ -211,7 +202,7 @@ export function ExplorePage() {
             <p className="text-sm text-muted-foreground tabular">
               {loading
                 ? "Memuat daftar pekerjaan..."
-                : `Menampilkan ${orders.length} dari ${meta?.total ?? 0} pekerjaan`}
+                : `${meta?.total ?? 0} pekerjaan`}
             </p>
           </div>
 
@@ -391,7 +382,7 @@ export function ExplorePage() {
               {/* Worker skill hint */}
               {user?.role === "WORKER" && user.worker ? (
                 <div className="rounded-xl bg-[#edf5ee] p-3.5 text-xs">
-                  <p className="font-semibold text-[#1b512d]">Keahlian akun Anda:</p>
+                  <p className="font-semibold text-[#1b512d]">Keahlian saya</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {user.worker.categories.map((cat) => (
                       <button

@@ -91,6 +91,7 @@ export const ERROR_CODES = [
   "FORBIDDEN",
   "INVALID_CREDENTIALS",
   "EMAIL_ALREADY_EXISTS",
+  "PHONE_ALREADY_EXISTS",
   "KYC_REQUIRED",
   "INSUFFICIENT_BALANCE",
   "SKILL_MISMATCH",
@@ -312,4 +313,26 @@ export function calculateCancelCompensation(params: {
     totalCompensation,
     refundToCustomer,
   };
+}
+
+
+export const MOBILE_PHONE_ERROR = "Masukkan nomor HP Indonesia yang valid, misalnya 081234567890.";
+export const PAST_WORK_DATE_ERROR = "Tanggal mulai kerja harus hari ini atau setelahnya.";
+
+export function normalizeMobilePhone(value: string): string | null {
+  const compact = value.replace(/[\s().-]/g, "");
+  const match = /^(?:\+?62|0)(8[0-9]{8,11})$/.exec(compact);
+  return match ? "0" + match[1] : null;
+}
+
+const jakartaCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function getJakartaDate(date = new Date()): string {
+  const parts = jakartaCalendar.formatToParts(date);
+  return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)?.value).join("-");
 }

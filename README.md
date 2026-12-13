@@ -68,7 +68,7 @@ erDiagram
    npm install
    ```
 2. **Siapkan environment variable:**
-   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon) dan `DIRECT_URL` (direct Neon).
+   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon), `DIRECT_URL` (direct Neon), dan `AUTH_SECRET` dengan nilai acak minimal 32 karakter.
    - Salin `frontend/.env.example` menjadi `frontend/.env`.
 3. **Jalankan migrasi & seed database:**
    ```bash
@@ -82,17 +82,19 @@ erDiagram
    - Backend API: `http://localhost:3001/api`
    - Frontend App: `http://localhost:5175`
    - Portal Pencarian Kerja Publik: `http://localhost:5175/explore`
-   - Halaman Login & Akun Demo 1 Klik: `http://localhost:5175/login`
+   - Halaman masuk `http://localhost:5175/login`
 
 ---
 
-## Akun Demo Siap Pakai (Hasil `npm run db:seed`)
+## Akun Percobaan
+
+Setelah menjalankan `npm run db:seed` pada database pengujian, masukkan email dan kata sandi berikut melalui halaman `/login`. Akun ini khusus untuk pengujian lokal. Akses admin production memakai akun operasional yang dikelola tim. Jalankan seed di database yang boleh dikosongkan karena prosesnya mengganti data yang sudah ada.
 
 | Peran | Email | Kata Sandi | Keterangan |
 | --- | --- | --- | --- |
 | Pencari Jasa | `rina@bantu.in` | `demo123` | Saldo Rp 2.500.000 · KYC Terverifikasi |
 | Pencari Jasa (UMKM) | `warung@bantu.in` | `demo123` | Saldo Rp 4.000.000 · Pemilik pesanan bazar |
-| Pencari Jasa (Uji Negative) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` |
+| Pencari Jasa (uji saldo kurang) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` |
 | Mitra Pekerja | `siti@bantu.in` | `demo123` | Tersedia · ART Harian & Kebersihan |
 | Mitra Pekerja | `joko@bantu.in` | `demo123` | Tersedia · Tenaga Angkut & Staf UMKM |
 | Mitra Pekerja | `agus@bantu.in` | `demo123` | Sedang bertugas · Siap uji Check-in |
@@ -101,6 +103,10 @@ erDiagram
 ---
 
 ## Bukti Skenario Uji (Wajib Pengumpulan)
+
+Untuk uji mediasi, masuk sebagai Admin / Mediator, lalu buka **Mediasi SOS** di menu. Pilih keputusan dan isi catatan minimal lima karakter sebelum menyimpan. Pencari Jasa dan Mitra bisa melaporkan SOS pada pesanannya atau tugasnya, dan Admin memutuskan hasilnya.
+
+Untuk database yang sudah berisi data, terapkan migrasi dengan `npm run db:migrate:deploy`. Nomor lama yang tidak valid atau ganda dapat diperbarui dari **Master data** setelah nomor yang benar diketahui.
 
 1. **Alur Berhasil (End-to-End)**: Buat pesanan (saldo terpotong ke escrow) → Tugaskan mitra hingga `TERKONFIRMASI` → Check-in (polis mikro aktif, `BERLANGSUNG`) → Selesaikan (upah cair ke dompet mitra, mitra kembali tersedia, `SELESAI`) + `ActivityLog` tercatat di tiap tahap.
 2. **Positive & Negative Case**:
