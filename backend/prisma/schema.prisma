@@ -84,6 +84,7 @@ model Customer {
   name          String
   type          CustomerType
   area          String
+  /// Penulisan nomor diatur oleh trigger dalam migrasi validate_profile_phones.
   phone         String
   isKycVerified Boolean      @default(true)
   walletBalance Int          @default(0) // Simulasi saldo Rupiah untuk escrow
@@ -100,6 +101,7 @@ model Worker {
   id                 String            @id @default(uuid())
   name               String
   area               String
+  /// Penulisan nomor diatur oleh trigger dalam migrasi validate_profile_phones.
   phone              String
   isKycVerified      Boolean           @default(true)
   isAvailable        Boolean           @default(true)

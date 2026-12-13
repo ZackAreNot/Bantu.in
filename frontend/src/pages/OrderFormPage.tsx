@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
   Minus,
   Plus,
   ShieldCheck,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import {
   calculateOrderPricing,
+  getJakartaDate,
   type CategoryDto,
   type CustomerDto,
 } from "@bantuin/shared";
@@ -31,14 +31,6 @@ const SCOPE_TEMPLATES = [
   "Perlengkapan kerja standar disiapkan oleh pemesan.",
 ] as const;
 
-function getTomorrowIsoDate(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
-}
-
 export function OrderFormPage() {
   const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
@@ -54,7 +46,7 @@ export function OrderFormPage() {
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
   const [locationArea, setLocationArea] = useState(user?.customer?.area ?? "");
-  const [workDate, setWorkDate] = useState(getTomorrowIsoDate);
+  const [workDate, setWorkDate] = useState(() => getJakartaDate(new Date(Date.now() + 86_400_000)));
   const [durationDays, setDurationDays] = useState(1);
   const [workersNeeded, setWorkersNeeded] = useState(1);
   const [taskScope, setTaskScope] = useState("");
@@ -66,7 +58,7 @@ export function OrderFormPage() {
     setLoadingRef(true);
     setLoadError(null);
     Promise.all([
-      isCustomer && user?.customer ? Promise.resolve([user.customer]) : customersApi.list(),
+      isCustomer ? Promise.resolve(user?.customer ? [user.customer] : []) : customersApi.list(),
       categoriesApi.list(true),
     ])
       .then(([custRows, catRows]) => {
@@ -147,13 +139,10 @@ export function OrderFormPage() {
   if (isWorker) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Buat pesanan baru"
-          description="Fitur pembuatan pesanan jasa khusus untuk akun Pencari Jasa / UMKM atau Admin."
-        />
+        <PageHeader title="Buat pesanan" />
         <EmptyState
-          title="Anda sedang masuk sebagai Mitra Pekerja"
-          description="Akun Mitra Pekerja digunakan untuk mencari dan mengambil pekerjaan di portal publik, bukan membuat pesanan baru."
+          title="Anda masuk sebagai mitra"
+          description="Lihat daftar pekerjaan untuk mencari tugas sesuai keahlian Anda."
           action={
             <Link
               to="/explore"
@@ -170,12 +159,7 @@ export function OrderFormPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Buat pesanan baru"
-        description={
-          isCustomer
-            ? "Pilih kategori bertarif standar, durasi 1–7 hari, dan jumlah mitra. Dana ditahan otomatis dari saldo escrow Anda."
-            : "Pilih pemesan, kategori bertarif standar, durasi 1–7 hari, dan jumlah pekerja. Dana ditahan otomatis di escrow."
-        }
+        title="Buat pesanan"
         action={
           <Link
             to="/orders"
@@ -309,6 +293,7 @@ export function OrderFormPage() {
                 <input
                   id="order-date"
                   type="date"
+                  min={getJakartaDate()}
                   required
                   value={workDate}
                   onChange={(e) => setWorkDate(e.target.value)}
@@ -492,7 +477,7 @@ export function OrderFormPage() {
                           : "bg-opportunity-soft text-opportunity-foreground"
                       }`}
                     >
-                      {selectedCustomer.isKycVerified ? "KYC OK" : "Belum KYC"}
+                      {selectedCustomer.isKycVerified ? "Terverifikasi" : "Belum terverifikasi"}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground tabular">
@@ -518,8 +503,7 @@ export function OrderFormPage() {
                     <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-opportunity-soft p-2.5 text-xs text-opportunity-foreground">
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                       <span>
-                        Pemesan belum KYC — submit akan ditolak backend dengan{" "}
-                        <code>KYC_REQUIRED</code>.
+                        Identitas pemesan perlu diverifikasi sebelum membuat pesanan.
                       </span>
                     </p>
                   ) : remainingBalance !== null && remainingBalance < 0 ? (
@@ -528,23 +512,16 @@ export function OrderFormPage() {
                         Saldo tidak mencukupi untuk total escrow.
                       </p>
                       <p>
-                        Submit akan memicu validasi <code>INSUFFICIENT_BALANCE</code> &amp;
-                        rollback, atau{" "}
                         <Link
                           to={isCustomer ? "/wallet" : "/master"}
                           className="font-semibold underline"
                         >
-                          {isCustomer ? "top-up saldo di Dompet Saya" : "top-up saldo di Master Data"}
+                          {isCustomer ? "Tambah saldo di Dompet" : "Tambah saldo di Master Data"}
                         </Link>
                         .
                       </p>
                     </div>
-                  ) : (
-                    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#17462d]">
-                      <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
-                      Saldo &amp; KYC memenuhi syarat penahanan escrow.
-                    </p>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </div>

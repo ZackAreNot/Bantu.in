@@ -94,7 +94,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiClientError(
       0,
       "INTERNAL_ERROR",
-      "Tidak dapat terhubung ke server API Express. Pastikan backend berjalan di port 3001.",
+      "Koneksi terputus. Coba lagi.",
     );
   }
 
@@ -113,22 +113,13 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiClientError(
       response.status,
       errBody?.error?.code ?? "INTERNAL_ERROR",
-      errBody?.error?.message ?? `Permintaan gagal dengan status ${response.status}.`,
+      errBody?.error?.message ?? "Permintaan belum berhasil. Coba lagi.",
       errBody?.error?.fieldErrors ?? {},
     );
   }
 
   return parsed as T;
 }
-
-export const healthApi = {
-  async check() {
-    const res = await requestJson<ApiSuccessResponse<{ status: string; database: string }>>(
-      "/health",
-    );
-    return res.data;
-  },
-};
 
 export const authApi = {
   async login(payload: { email: string; password: string }) {

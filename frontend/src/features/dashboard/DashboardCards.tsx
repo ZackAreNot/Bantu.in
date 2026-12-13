@@ -9,7 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { DashboardSummaryDto } from "@bantuin/shared";
-import { formatDateTime, formatRupiah } from "../../lib/format";
+import { formatDateTime, formatOrderActivity, formatRupiah } from "../../lib/format";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
 export function DashboardKpiGrid({ totals }: { totals: DashboardSummaryDto["totals"] }) {
@@ -17,7 +17,6 @@ export function DashboardKpiGrid({ totals }: { totals: DashboardSummaryDto["tota
     {
       label: "Total pesanan",
       value: totals.totalOrders.toLocaleString("id-ID"),
-      subtext: "Agregasi seluruh data DB",
       icon: ClipboardList,
       tint: "bg-[#def4c6] text-[#1b512d]",
     },
@@ -29,16 +28,14 @@ export function DashboardKpiGrid({ totals }: { totals: DashboardSummaryDto["tota
       tint: "bg-success-soft text-[#17462d]",
     },
     {
-      label: "Total upah cair",
+      label: "Upah & kompensasi cair",
       value: formatRupiah(totals.disbursedWagesAmount),
-      subtext: "Upah & kompensasi ke mitra",
       icon: Wallet,
       tint: "bg-opportunity-soft text-opportunity-foreground",
     },
     {
       label: "Mitra tersedia",
       value: `${totals.availableWorkersCount} / ${totals.totalWorkersCount}`,
-      subtext: "Terverifikasi KYC & siap tugas",
       icon: Users,
       tint: "bg-[#e5f1e8] text-[#1b512d]",
     },
@@ -64,7 +61,7 @@ export function DashboardKpiGrid({ totals }: { totals: DashboardSummaryDto["tota
             <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-foreground tabular">
               {card.value}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground tabular">{card.subtext}</p>
+            {card.subtext ? <p className="mt-1 text-sm text-muted-foreground tabular">{card.subtext}</p> : null}
           </div>
         );
       })}
@@ -90,11 +87,8 @@ export function DashboardBreakdownGrid({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-              Rekap berdasarkan status
+              Pesanan per status
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Klik baris untuk menyaring daftar pesanan
-            </p>
           </div>
           <span className="rounded-lg bg-[#f2f6f2] px-2.5 py-1 text-xs font-semibold text-[#1b512d] tabular">
             Total {totalOrders}
@@ -146,11 +140,8 @@ export function DashboardBreakdownGrid({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-              Rekap berdasarkan kategori
+              Pesanan per kategori
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Distribusi pesanan &amp; nilai escrow per layanan
-            </p>
           </div>
           <BriefcaseBusiness className="size-5 text-primary" aria-hidden="true" />
         </div>
@@ -207,7 +198,7 @@ export function DashboardRecentLogs({
         <div className="flex items-center gap-2">
           <Clock className="size-4 text-primary" aria-hidden="true" />
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            Aktivitas transaksi terbaru
+            Aktivitas terbaru
           </h2>
         </div>
         <Link
@@ -240,11 +231,11 @@ export function DashboardRecentLogs({
                   </span>
                   {log.toStatus ? <StatusBadge status={log.toStatus} /> : null}
                 </div>
-                <time className="shrink-0 text-xs text-muted-foreground tabular">
+                <time dateTime={log.createdAt} className="shrink-0 text-xs text-muted-foreground tabular">
                   {formatDateTime(log.createdAt)}
                 </time>
               </div>
-              <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{log.note}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{formatOrderActivity(log.action)}</p>
             </li>
           ))}
         </ul>

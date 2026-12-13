@@ -96,12 +96,11 @@ export function DashboardPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Dashboard monitoring"
-          description="Ringkasan operasional lintas pengguna khusus untuk Admin / Mediator."
+          title="Dashboard"
         />
         <EmptyState
           title="Akses terbatas untuk Admin"
-          description="Masuk menggunakan akun Admin Operasional (admin@bantu.in) untuk melihat dashboard monitoring global."
+          description="Dashboard tersedia untuk admin dan mediator."
           action={
             <Link
               to={getRoleHomePath(user.role)}
@@ -122,8 +121,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard monitoring"
-        description="Ringkasan global seluruh pesanan, dana escrow aktif, upah cair, dan mitra tersedia langsung dari PostgreSQL."
+        title="Dashboard"
         action={
           <Link
             to="/orders/new"
@@ -182,18 +180,18 @@ export function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="tabular">
-            {paused
-              ? "Auto-refresh dijeda"
-              : `Auto-refresh dalam ${secondsLeft} dtk`}
-            {lastUpdated ? ` · Update ${formatDateTime(lastUpdated)}` : ""}
-          </span>
+          {lastUpdated ? (
+            <time dateTime={lastUpdated.toISOString()} className="tabular">
+              Diperbarui {formatDateTime(lastUpdated)}
+            </time>
+          ) : null}
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Lanjutkan pembaruan otomatis" : "Jeda pembaruan otomatis"}
             className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
           >
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+            {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
             {paused ? "Lanjutkan" : "Jeda"}
           </button>
           <button
@@ -203,7 +201,7 @@ export function DashboardPage() {
             className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-xs font-semibold text-secondary-foreground hover:bg-[#cfe9b4] disabled:opacity-50"
           >
             <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
+            Perbarui
           </button>
         </div>
       </div>
@@ -215,8 +213,7 @@ export function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
             <p className="font-semibold">
-              Terdapat {sengketaCount} pesanan dalam status SENGKETA (SOS) yang menahan dana
-              escrow dan membutuhkan mediasi.
+              {sengketaCount} pesanan perlu mediasi.
             </p>
           </div>
           <Link
@@ -236,7 +233,7 @@ export function DashboardPage() {
       ) : !summary ? null : summary.totals.totalOrders === 0 && !hasFilter ? (
         <EmptyState
           title="Belum ada pesanan tercatat"
-          description="Mulai buat pesanan pertama untuk melihat statistik escrow, penugasan mitra, dan aktivitas transaksi secara otomatis."
+          description="Buat pesanan pertama untuk mulai memantau aktivitas."
           action={
             <Link
               to="/orders/new"

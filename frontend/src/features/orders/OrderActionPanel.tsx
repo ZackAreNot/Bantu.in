@@ -9,8 +9,8 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  USER_ROLE_LABELS,
   calculateCancelCompensation,
+  getJakartaDate,
   type AuthUserDto,
   type DisputeDecision,
   type OrderDetailDto,
@@ -90,6 +90,7 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
     setReason("");
     setActionError(null);
     setIsEditing(false);
+    setDecision("RELEASE_TO_WORKERS");
   }, [order.id]);
 
   useEffect(() => {
@@ -134,6 +135,10 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
     }
   }
 
+  const today = getJakartaDate();
+  const originalDate = order.workDate.slice(0, 10);
+  const earliestDate = workDate === originalDate && originalDate < today ? originalDate : today;
+
   const cancelPreview = calculateCancelCompensation({
     status: order.status,
     dailyRateSnapshot: order.dailyRateSnapshot,
@@ -144,13 +149,7 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">Panel Aksi Transaksi</h2>
-          <p className="text-xs text-muted-foreground">
-            Masuk sebagai:{" "}
-            <span className="font-semibold text-foreground">{USER_ROLE_LABELS[user.role]}</span>
-          </p>
-        </div>
+        <h2 className="text-lg font-semibold text-foreground">Kelola pesanan</h2>
         {canEditInfo && (
           <button
             type="button"
@@ -211,6 +210,8 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
             <input
               required
               type="date"
+              aria-label="Tanggal mulai kerja"
+              min={earliestDate}
               value={workDate}
               onChange={(e) => setWorkDate(e.target.value)}
               className="h-11 rounded-[10px] border border-input bg-white px-3 text-sm"
@@ -410,56 +411,63 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
         </div>
       )}
 
-      {/* 5. RESOLVE DISPUTE (ADMIN ONLY) */}
-      {canResolveDispute && (
-        <div className="space-y-2.5 rounded-xl border border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4">
-          <p className="text-xs font-semibold text-destructive">
-            Mediasi Sengketa Escrow ({formatRupiah(order.escrowAmount)})
-          </p>
-          <select
-            value={decision}
-            onChange={(e) => setDecision(e.target.value as DisputeDecision)}
-            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
-          >
-            <option value="RELEASE_TO_WORKERS">
-              Cairkan Upah ke Mitra (Status → SELESAI)
-            </option>
-            <option value="REFUND_CUSTOMER">
-              Refund Penuh ke Pemesan (Status → DIBATALKAN)
-            </option>
-          </select>
-          <input
-            aria-label="Catatan hasil mediasi"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Catatan hasil mediasi wajib diisi (min. 5 karakter)..."
-            className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
-          />
-          <button
-            type="button"
-            disabled={submitting || !note.trim()}
-            onClick={() =>
-              void runMutation(() =>
-                ordersApi.resolveDispute(order.id, {
-                  decision,
-                  note: note.trim(),
-                  actorRole,
-                }),
-              )
+      {canResolveDispute ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (note.trim().length < 5) {
+              setActionError(new Error("Tulis catatan mediasi minimal 5 karakter."));
+              return;
             }
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+            void runMutation(() => ordersApi.resolveDispute(order.id, { decision, note: note.trim() }));
+          }}
+          className="space-y-3 rounded-xl border border-destructive/25 bg-[color-mix(in_srgb,var(--destructive)_5%,var(--card))] p-4"
+        >
+          <h3 className="font-semibold text-foreground">Mediasi sengketa</h3>
+          <label className="block space-y-1.5 text-sm font-semibold">
+            Keputusan
+            <select
+              value={decision}
+              onChange={(event) => setDecision(event.target.value as DisputeDecision)}
+              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm font-normal"
+            >
+              <option value="RELEASE_TO_WORKERS">Cairkan upah ke mitra</option>
+              <option value="REFUND_CUSTOMER">Kembalikan dana ke pemesan</option>
+            </select>
+          </label>
+          <div className="space-y-1.5">
+            <label htmlFor="mediation-note" className="block text-sm font-semibold">
+              Catatan mediasi
+            </label>
+            <textarea
+              id="mediation-note"
+              aria-describedby="mediation-note-hint"
+              rows={3}
+              required
+              minLength={5}
+              maxLength={500}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              className="block w-full rounded-[10px] border border-input bg-white px-3 py-2 text-sm"
+            />
+            <p id="mediation-note-hint" className="text-xs text-muted-foreground">
+              Wajib diisi, minimal 5 karakter.
+            </p>
+          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
           >
-            <ShieldCheck className="size-4" />
-            {submitting ? "Memproses Mediasi..." : "Putuskan Sengketa"}
+            <ShieldCheck className="size-4" aria-hidden="true" />
+            {submitting ? "Menyimpan keputusan…" : "Simpan keputusan"}
           </button>
-        </div>
-      )}
-
-      {!isAdmin && order.status === "SENGKETA" && (
-        <div className="rounded-xl border border-destructive/25 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4 text-xs leading-5 text-destructive">
-          Dana escrow sedang ditahan sementara untuk proses mediasi oleh <strong>Admin / Mediator</strong>.
-        </div>
-      )}
+        </form>
+      ) : order.status === "SENGKETA" ? (
+        <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
+          Sengketa menunggu keputusan Admin. Dana ditahan hingga mediasi selesai.
+        </p>
+      ) : null}
 
       {/* 6. CANCEL ORDER */}
       {canCancel && (
@@ -498,7 +506,7 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
           Pesanan berada pada status akhir (<strong>{order.status}</strong>). Tidak ada aksi
           lanjutan yang tersedia.
         </div>
-      ) : !hasAnyAction ? (
+      ) : !hasAnyAction && order.status !== "SENGKETA" ? (
         <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
           Tidak ada aksi yang diperlukan dari peran akun Anda pada tahap status ini.
         </div>

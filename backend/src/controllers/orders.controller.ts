@@ -2,14 +2,13 @@ import type { Request, Response } from "express";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
-  ACTOR_ROLES,
   DISPUTE_DECISIONS,
   ORDER_STATUSES,
   type OrderListItemDto,
   type OrderStatus,
 } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { forbidden } from "../lib/app-error.js";
+import { forbidden, unauthorized } from "../lib/app-error.js";
 import { sendPaginated, sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 import {
@@ -40,13 +39,17 @@ const listOrdersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional().default(5),
 });
 
+const workDateSchema = z.string()
+  .date("Masukkan tanggal kerja yang valid.")
+  .transform((date) => new Date(date));
+
 const createOrderSchema = z.object({
   customerId: z.string().uuid("Pilih pencari jasa yang valid."),
   categoryId: z.string().uuid("Pilih kategori pekerjaan yang valid."),
   title: z.string().trim().min(5, "Judul pesanan minimal 5 karakter.").max(120),
   taskScope: z.string().trim().min(10, "Rincian lingkup tugas minimal 10 karakter.").max(1000),
   locationArea: z.string().trim().min(3, "Area lokasi minimal 3 karakter.").max(120),
-  workDate: z.coerce.date({ invalid_type_error: "Tanggal kerja tidak valid." }),
+  workDate: workDateSchema,
   durationDays: z.coerce
     .number()
     .int("Durasi harus bilangan bulat hari.")
@@ -57,46 +60,38 @@ const createOrderSchema = z.object({
     .int("Jumlah pekerja harus bilangan bulat.")
     .min(1, "Minimal 1 pekerja.")
     .max(10, "Maksimal 10 pekerja per pesanan."),
-  actorRole: z.enum(ACTOR_ROLES).optional().default("CUSTOMER"),
 });
 
 const updateOrderInfoSchema = z.object({
   title: z.string().trim().min(5, "Judul pesanan minimal 5 karakter.").max(120),
   taskScope: z.string().trim().min(10, "Rincian lingkup tugas minimal 10 karakter.").max(1000),
   locationArea: z.string().trim().min(3, "Area lokasi minimal 3 karakter.").max(120),
-  workDate: z.coerce.date({ invalid_type_error: "Tanggal kerja tidak valid." }),
-  actorRole: z.enum(ACTOR_ROLES).optional().default("CUSTOMER"),
+  workDate: workDateSchema,
 });
 
 const assignWorkerSchema = z.object({
   workerId: z.string().uuid("Pilih mitra pekerja yang valid."),
-  actorRole: z.enum(ACTOR_ROLES).optional().default("ADMIN"),
 });
 
 const checkInSchema = z.object({
-  actorRole: z.enum(ACTOR_ROLES).optional().default("WORKER"),
   note: z.string().trim().max(300).optional(),
 });
 
 const completeSchema = z.object({
-  actorRole: z.enum(ACTOR_ROLES).optional().default("CUSTOMER"),
   note: z.string().trim().max(300).optional(),
 });
 
 const cancelSchema = z.object({
-  actorRole: z.enum(ACTOR_ROLES).optional().default("CUSTOMER"),
   reason: z.string().trim().min(5, "Alasan pembatalan minimal 5 karakter.").max(400),
 });
 
 const reportSosSchema = z.object({
-  actorRole: z.enum(ACTOR_ROLES).optional().default("WORKER"),
   reason: z.string().trim().min(5, "Uraian laporan SOS minimal 5 karakter.").max(500),
 });
 
 const resolveDisputeSchema = z.object({
   decision: z.enum(DISPUTE_DECISIONS),
   note: z.string().trim().min(5, "Catatan keputusan mediasi minimal 5 karakter.").max(500),
-  actorRole: z.enum(ACTOR_ROLES).optional().default("ADMIN"),
 });
 
 export async function listOrders(req: Request, res: Response) {
@@ -207,146 +202,127 @@ async function assertOrderAssignedToWorker(orderId: string, workerId: string) {
 export async function getOrderById(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const detail = await getOrderDetail(id);
-  return sendSuccess(res, detail);
+  const user = req.authUser;
+  const canViewPrivateDetails =
+    user?.role === "ADMIN" ||
+    (user?.role === "CUSTOMER" && user.customerId === detail.customer.id) ||
+    (user?.role === "WORKER" && detail.assignments.some((assignment) => assignment.workerId === user.workerId));
+
+  if (canViewPrivateDetails) {
+    return sendSuccess(res, detail);
+  }
+
+  return sendSuccess(res, {
+    ...detail,
+    assignments: [],
+    activityLogs: [],
+    disputeReason: null,
+    allowedActions: [],
+  });
+}
+
+function getOrderActor(req: Request) {
+  const user = req.authUser;
+  if (!user) throw unauthorized();
+
+  if (user.role === "ADMIN") return { role: user.role };
+  if (user.role === "CUSTOMER" && user.customerId) {
+    return { role: user.role, customerId: user.customerId };
+  }
+  if (user.role === "WORKER" && user.workerId) {
+    return { role: user.role, workerId: user.workerId };
+  }
+  throw forbidden("Profil akun belum tersedia.");
 }
 
 export async function createOrderHandler(req: Request, res: Response) {
-  const authUser = req.authUser;
-  if (authUser?.role === "WORKER") {
-    throw forbidden("Akun Mitra Pekerja tidak dapat membuat pesanan jasa.");
-  }
-
-  const rawBody =
-    authUser?.role === "CUSTOMER" && authUser.customerId
-      ? { ...req.body, customerId: authUser.customerId, actorRole: "CUSTOMER" }
-      : authUser?.role === "ADMIN"
-        ? { ...req.body, actorRole: "ADMIN" }
-        : req.body;
-
-  const body = parseWithSchema(createOrderSchema, rawBody);
-  const detail = await createOrder(body);
+  const actor = getOrderActor(req);
+  const body = parseWithSchema(
+    createOrderSchema,
+    actor.role === "CUSTOMER" ? { ...req.body, customerId: actor.customerId } : req.body,
+  );
+  const detail = await createOrder({ ...body, actorRole: actor.role });
   return sendSuccess(res, detail, 201);
 }
 
 export async function updateOrderInfoHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "WORKER") {
-    throw forbidden("Hanya pencari jasa pemilik pesanan atau admin yang dapat mengubah pesanan.");
-  }
-  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
-    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  const actor = getOrderActor(req);
+  if (actor.role === "CUSTOMER") {
+    await assertOrderOwnershipForCustomer(id, actor.customerId);
   }
 
-  const body = parseWithSchema(updateOrderInfoSchema, {
-    ...req.body,
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await updateOrderInfo(id, body);
+  const body = parseWithSchema(updateOrderInfoSchema, req.body);
+  const detail = await updateOrderInfo(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function assignWorkerHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "CUSTOMER") {
-    throw forbidden("Pengambilan pekerjaan dilakukan oleh mitra pekerja atau penugasan admin.");
-  }
-
-  const rawBody =
-    authUser?.role === "WORKER" && authUser.workerId
-      ? { ...req.body, workerId: authUser.workerId, actorRole: "WORKER" }
-      : authUser?.role === "ADMIN"
-        ? { ...req.body, actorRole: "ADMIN" }
-        : req.body;
-
-  const body = parseWithSchema(assignWorkerSchema, rawBody);
-  const detail = await assignWorker(id, body);
+  const actor = getOrderActor(req);
+  const body = parseWithSchema(
+    assignWorkerSchema,
+    actor.role === "WORKER" ? { workerId: actor.workerId } : req.body,
+  );
+  const detail = await assignWorker(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function checkInOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "CUSTOMER") {
-    throw forbidden("Check-in pekerjaan dilakukan oleh mitra pekerja atau admin operasional.");
-  }
-  if (authUser?.role === "WORKER" && authUser.workerId) {
-    await assertOrderAssignedToWorker(id, authUser.workerId);
+  const actor = getOrderActor(req);
+  if (actor.role === "WORKER") {
+    await assertOrderAssignedToWorker(id, actor.workerId);
   }
 
-  const body = parseWithSchema(checkInSchema, {
-    ...(req.body ?? {}),
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await checkInOrder(id, body);
+  const body = parseWithSchema(checkInSchema, req.body ?? {});
+  const detail = await checkInOrder(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function completeOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "WORKER") {
-    throw forbidden("Konfirmasi selesai & pencairan upah dilakukan oleh pemesan atau admin.");
-  }
-  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
-    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  const actor = getOrderActor(req);
+  if (actor.role === "CUSTOMER") {
+    await assertOrderOwnershipForCustomer(id, actor.customerId);
   }
 
-  const body = parseWithSchema(completeSchema, {
-    ...(req.body ?? {}),
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await completeOrder(id, body);
+  const body = parseWithSchema(completeSchema, req.body ?? {});
+  const detail = await completeOrder(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function cancelOrderHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "WORKER") {
-    throw forbidden("Pembatalan pesanan hanya dapat diajukan oleh pemesan atau admin.");
-  }
-  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
-    await assertOrderOwnershipForCustomer(id, authUser.customerId);
+  const actor = getOrderActor(req);
+  if (actor.role === "CUSTOMER") {
+    await assertOrderOwnershipForCustomer(id, actor.customerId);
   }
 
-  const body = parseWithSchema(cancelSchema, {
-    ...req.body,
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await cancelOrder(id, body);
+  const body = parseWithSchema(cancelSchema, req.body);
+  const detail = await cancelOrder(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function reportSosHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser?.role === "CUSTOMER" && authUser.customerId) {
-    await assertOrderOwnershipForCustomer(id, authUser.customerId);
-  } else if (authUser?.role === "WORKER" && authUser.workerId) {
-    await assertOrderAssignedToWorker(id, authUser.workerId);
+  const actor = getOrderActor(req);
+  if (actor.role === "CUSTOMER") {
+    await assertOrderOwnershipForCustomer(id, actor.customerId);
+  } else if (actor.role === "WORKER") {
+    await assertOrderAssignedToWorker(id, actor.workerId);
   }
 
-  const body = parseWithSchema(reportSosSchema, {
-    ...req.body,
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await reportSos(id, body);
+  const body = parseWithSchema(reportSosSchema, req.body);
+  const detail = await reportSos(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }
 
 export async function resolveDisputeHandler(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
-  const authUser = req.authUser;
-  if (authUser && authUser.role !== "ADMIN") {
-    throw forbidden("Hanya Admin / Mediator yang berwenang memutuskan penyelesaian sengketa SOS.");
-  }
+  const actor = getOrderActor(req);
+  const body = parseWithSchema(resolveDisputeSchema, req.body);
 
-  const body = parseWithSchema(resolveDisputeSchema, {
-    ...req.body,
-    actorRole: authUser?.role ?? req.body?.actorRole,
-  });
-  const detail = await resolveDispute(id, body);
+  const detail = await resolveDispute(id, { ...body, actorRole: actor.role });
   return sendSuccess(res, detail);
 }

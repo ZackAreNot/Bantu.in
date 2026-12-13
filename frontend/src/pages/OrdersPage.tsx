@@ -158,18 +158,11 @@ export function OrdersPage() {
       : user?.role === "WORKER"
         ? "Tugas saya"
         : "Semua pesanan";
-  const pageDesc =
-    user?.role === "CUSTOMER"
-      ? "Pantau seluruh pesanan yang Anda buat, status mitra, escrow, hingga penyelesaian."
-      : user?.role === "WORKER"
-        ? "Daftar pekerjaan yang Anda ambil, status polis asuransi mikro, check-in, dan pencairan upah."
-        : "Cari, filter, urutkan, dan pantau seluruh pesanan kerja jangka pendek (1–7 hari) lintas pengguna.";
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={pageTitle}
-        description={pageDesc}
         action={
           user?.role === "WORKER" ? (
             <Link

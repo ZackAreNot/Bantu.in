@@ -129,7 +129,7 @@ erDiagram
 
 ## 2. Pemenuhan Syarat Relasi Database (Brief #2)
 
-1. **Minimal 4 Tabel**: Proyek ini memiliki **7 tabel** yang seluruhnya aktif dipakai oleh aplikasi.
+1. **Minimal 4 Tabel**: Proyek ini memiliki **8 tabel** yang seluruhnya aktif dipakai oleh aplikasi.
 2. **Relasi Induk–Detail (1:N)**:
    - `Order` (induk) → `OrderAssignment` (detail): satu pesanan UMKM/rumah tangga dapat menugaskan beberapa pekerja sekaligus (`workersNeeded >= 1`), masing-masing memiliki status check-in/check-out, nomor polis asuransi mikro, dan nominal pencairan upah sendiri.
    - `Order` (induk) → `ActivityLog` (detail): setiap perubahan pada pesanan menulis jejak log kronologis di dalam transaksi yang sama.
@@ -150,6 +150,10 @@ erDiagram
 | `OrderAssignment` | `@@unique([orderId, workerId])` | **Safety boundary DB**: mencegah 1 mitra ditugaskan 2 kali pada pesanan yang sama |
 | `OrderAssignment` | `@@index([workerId, status])` | Mempercepat pengecekan penugasan aktif mitra |
 | `ActivityLog` | `@@index([orderId, createdAt])` | Mempercepat render timeline log di halaman Detail Pesanan |
+
+### Nomor HP
+
+Migrasi `validate_profile_phones` menormalkan dan memeriksa nomor HP saat profil dibuat atau nomornya diubah. Pemeriksaan mencakup kedua tabel, `customers` dan `workers`, dalam transaksi yang menahan kunci sampai selesai. Profil lama tetap disimpan, termasuk nomor yang tidak valid atau ganda. Admin dapat memperbaiki nomor lama setelah mendapat nomor yang benar.
 
 ### Aturan Delete Behavior (Foreign Keys)
 - `Order` → `Customer` & `Category`: `onDelete: Restrict` (data kategori/pemesan yang sudah punya pesanan tidak boleh terhapus dan merusak riwayat transaksi; gunakan `isActive = false` untuk menonaktifkan kategori).

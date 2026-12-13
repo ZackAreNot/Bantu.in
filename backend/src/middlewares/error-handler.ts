@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
-import type { ApiErrorResponse, ErrorCode } from "@bantuin/shared";
+import { MOBILE_PHONE_ERROR, type ApiErrorResponse, type ErrorCode } from "@bantuin/shared";
 import { AppError } from "../lib/app-error.js";
 import { formatZodFieldErrors } from "./validate.js";
 
@@ -52,6 +52,13 @@ export function errorHandler(
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === "P2002") {
       const target = Array.isArray(err.meta?.target) ? err.meta.target.join(",") : String(err.meta?.target ?? "");
+      if (target.includes("phone") || err.message.includes("profile_phone_unique")) {
+        const message = "Nomor HP atau WhatsApp ini sudah terdaftar.";
+        return sendError(res, 409, "PHONE_ALREADY_EXISTS", message, { phone: [message] });
+      }
+      if (target.includes("email")) {
+        return sendError(res, 409, "EMAIL_ALREADY_EXISTS", "Email ini sudah terdaftar.");
+      }
       if (target.includes("orderId") && target.includes("workerId")) {
         return sendError(
           res,
@@ -80,6 +87,16 @@ export function errorHandler(
     if (err.code === "P2025") {
       return sendError(res, 404, "NOT_FOUND", "Data yang diminta tidak ditemukan.");
     }
+  }
+
+  if (
+    (err instanceof Prisma.PrismaClientKnownRequestError ||
+      err instanceof Prisma.PrismaClientUnknownRequestError) &&
+    err.message.includes("profile_phone_format")
+  ) {
+    return sendError(res, 400, "VALIDATION_FAILED", MOBILE_PHONE_ERROR, {
+      phone: [MOBILE_PHONE_ERROR],
+    });
   }
 
   if (

@@ -1,3 +1,4 @@
+import { MOBILE_PHONE_ERROR, normalizeMobilePhone } from "@bantuin/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Building2, Check, UserPlus, UserRound } from "lucide-react";
@@ -52,6 +53,11 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (normalizeMobilePhone(phone) === null) {
+      setError(new Error(MOBILE_PHONE_ERROR));
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -74,40 +80,34 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-18 shrink-0 items-center justify-between border-b border-border bg-white px-4 sm:px-6 lg:px-8">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="mx-auto flex h-20 w-full max-w-[80rem] shrink-0 items-center justify-between px-5 sm:px-8">
         <BantuinLogo />
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Kembali ke beranda</span>
+          Beranda
         </Link>
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <section className="w-full rounded-2xl border border-border bg-white p-6 shadow-[0_18px_48px_-40px_rgb(27_81_45/0.8)] sm:p-9">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl">
-              Buat akun bantu.in
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Pilih peran Anda untuk mulai mencari bantuan jangka pendek atau mengambil pekerjaan
-              harian lokal.
-            </p>
-          </div>
+        <section className="w-full rounded-[24px] border border-border bg-white p-5 sm:p-9">
+          <h1 className="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
+            Buat akun bantu.in
+          </h1>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <ErrorAlert error={error} />
 
-            {/* Role selection cards mirroring Rintara registration step 1 */}
             <fieldset className="space-y-2">
               <legend className="text-sm font-semibold text-foreground">Daftar sebagai</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setRole("CUSTOMER")}
+                  aria-pressed={role === "CUSTOMER"}
                   className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
                     role === "CUSTOMER"
                       ? "border-primary bg-[#edf5ee]"
@@ -122,7 +122,7 @@ export function RegisterPage() {
                       Pencari Jasa / UMKM
                     </span>
                     <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                      Buat pesanan 1–7 hari dengan escrow &amp; saldo demo awal Rp 1.000.000.
+                      Pesan tenaga untuk 1–7 hari.
                     </span>
                   </span>
                 </button>
@@ -130,6 +130,7 @@ export function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setRole("WORKER")}
+                  aria-pressed={role === "WORKER"}
                   className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
                     role === "WORKER"
                       ? "border-primary bg-[#edf5ee]"
@@ -144,7 +145,7 @@ export function RegisterPage() {
                       Mitra Pekerja
                     </span>
                     <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                      Ambil pekerjaan sesuai keahlian, check-in berasuransi, dan terima upah.
+                      Cari pekerjaan sesuai keahlian.
                     </span>
                   </span>
                 </button>
@@ -219,8 +220,10 @@ export function RegisterPage() {
                 </label>
                 <input
                   id="reg-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={25}
                   required
-                  minLength={8}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="081234567890"

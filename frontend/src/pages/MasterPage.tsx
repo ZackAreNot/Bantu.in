@@ -17,10 +17,7 @@ export function MasterPage() {
   if (user && user.role !== "ADMIN") {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Master data"
-          description="Halaman pengelolaan master data khusus untuk Admin Operasional."
-        />
+        <PageHeader title="Master data" />
         <EmptyState
           title="Akses terbatas untuk Admin"
           description="Halaman Master Data hanya dapat diakses oleh akun Admin / Mediator."
@@ -38,17 +35,14 @@ export function MasterPage() {
   }
 
   const tabs: { id: MasterTab; label: string; icon: typeof Layers }[] = [
-    { id: "categories", label: "Kategori & Tarif", icon: Layers },
-    { id: "customers", label: "Pemesan & Top-up", icon: Users },
-    { id: "workers", label: "Mitra & Keahlian (M:N)", icon: Wrench },
+    { id: "categories", label: "Kategori & tarif", icon: Layers },
+    { id: "customers", label: "Pemesan", icon: Users },
+    { id: "workers", label: "Mitra & keahlian", icon: Wrench },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Master data"
-        description="Kelola kategori & standarisasi tarif harian, data pemesan (KYC & top-up saldo), serta mitra dan keahliannya."
-      />
+      <PageHeader title="Master data" />
 
       <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-2">
         {tabs.map((tab) => {
@@ -59,6 +53,7 @@ export function MasterPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
+              aria-pressed={isActive}
               className={`inline-flex h-11 items-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition-colors ${
                 isActive
                   ? "bg-primary text-white"

@@ -139,9 +139,10 @@ export async function deleteCategory(req: Request, res: Response) {
     throw notFound("Kategori tidak ditemukan.");
   }
   if (existing._count.orders > 0) {
+    const status = existing.isActive ? "Kategori ini bisa dinonaktifkan." : "Kategori ini sudah nonaktif.";
     throw conflict(
       "RESOURCE_IN_USE",
-      `Kategori "${existing.name}" masih dipakai pada ${existing._count.orders} pesanan. Nonaktifkan kategori alih-alih menghapusnya.`,
+      `Kategori "${existing.name}" tidak dapat dihapus karena tercatat pada ${existing._count.orders} pesanan. ${status}`,
     );
   }
 

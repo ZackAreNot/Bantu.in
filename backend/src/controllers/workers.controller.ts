@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import type { WorkerDto } from "@bantuin/shared";
+import { profilePhoneSchema } from "../lib/profile-phone.js";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
@@ -21,7 +22,7 @@ const listWorkersQuerySchema = z.object({
 const workerCreateSchema = z.object({
   name: z.string().trim().min(2, "Nama mitra minimal 2 karakter.").max(100),
   area: z.string().trim().min(2, "Area minimal 2 karakter.").max(100),
-  phone: z.string().trim().min(8, "Nomor telepon minimal 8 karakter.").max(25),
+  phone: profilePhoneSchema,
   isKycVerified: z.boolean().optional().default(true),
   isAvailable: z.boolean().optional().default(true),
   categoryIds: z
@@ -193,9 +194,12 @@ export async function deleteWorker(req: Request, res: Response) {
     throw notFound("Data mitra pekerja tidak ditemukan.");
   }
   if (existing._count.assignments > 0) {
+    const status = existing.isAvailable
+      ? "Anda bisa mengubah ketersediaannya."
+      : "Mitra ini sudah berstatus tidak tersedia.";
     throw conflict(
       "RESOURCE_IN_USE",
-      `Mitra "${existing.name}" masih tercatat pada ${existing._count.assignments} riwayat penugasan sehingga tidak dapat dihapus.`,
+      `Mitra "${existing.name}" tidak dapat dihapus karena memiliki ${existing._count.assignments} riwayat penugasan. ${status}`,
     );
   }
 

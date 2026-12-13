@@ -4,6 +4,11 @@ import { env } from "./env.js";
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 hari
 
+export function canUseAccount(userId: string): boolean {
+  // Akun fixture memiliki ID deterministik agar login percobaan tetap tersedia di lokal.
+  return !env.production || !userId.startsWith("44444444-4444-4444-8444-444444444");
+}
+
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
   const derived = scryptSync(password, salt, 64).toString("hex");

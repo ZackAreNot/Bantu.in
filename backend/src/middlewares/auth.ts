@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { AuthUserDto, UserRole } from "@bantuin/shared";
-import { AUTH_USER_INCLUDE, serializeAuthUser, verifyAuthToken } from "../lib/auth.js";
+import { AUTH_USER_INCLUDE, canUseAccount, serializeAuthUser, verifyAuthToken } from "../lib/auth.js";
 import { forbidden, unauthorized } from "../lib/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -26,7 +26,7 @@ export async function attachAuthUser(req: Request, _res: Response, next: NextFun
   }
 
   const payload = verifyAuthToken(token);
-  if (!payload) {
+  if (!payload || !canUseAccount(payload.sub)) {
     next();
     return;
   }

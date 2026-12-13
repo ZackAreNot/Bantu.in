@@ -99,8 +99,7 @@ export function AccountPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Dompet & saldo escrow"
-          description="Saldo digunakan untuk menahan dana pesanan (escrow) dan premi asuransi mikro secara otomatis."
+          title="Dompet"
           action={
             <Link
               to="/orders/new"
@@ -126,7 +125,7 @@ export function AccountPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-white/75">
-                  Saldo tersedia untuk escrow
+                  Saldo tersedia
                 </p>
                 <p className="mt-2 text-4xl font-bold tracking-[-0.03em] tabular">
                   {formatRupiah(customer.walletBalance)}
@@ -142,12 +141,12 @@ export function AccountPage() {
                 {customer.isKycVerified ? (
                   <>
                     <BadgeCheck className="size-4" />
-                    KYC Terverifikasi
+                    Identitas terverifikasi
                   </>
                 ) : (
                   <>
                     <ShieldAlert className="size-4" />
-                    Belum KYC
+                    Belum terverifikasi
                   </>
                 )}
               </span>
@@ -171,17 +170,12 @@ export function AccountPage() {
             </div>
           </section>
 
-          {/* Simulasi Top-up Saldo */}
+          {/* Tambah saldo */}
           <section className="space-y-4 rounded-xl border border-border bg-white p-6">
             <div className="flex items-center gap-2">
               <Wallet className="size-5 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-foreground">Simulasi Top-up Saldo</h2>
+              <h2 className="text-base font-semibold text-foreground">Tambah saldo</h2>
             </div>
-            <p className="text-xs leading-5 text-muted-foreground">
-              Tambah saldo simulasi secara instan untuk menguji pembuatan pesanan dan penahanan
-              escrow.
-            </p>
-
             <div className="grid grid-cols-2 gap-2">
               {TOPUP_PRESETS.map((amount) => (
                 <button
@@ -198,7 +192,7 @@ export function AccountPage() {
 
             <form onSubmit={handleCustomTopUp} className="space-y-2.5 border-t border-border pt-4">
               <label htmlFor="custom-topup" className="block text-xs font-semibold text-foreground">
-                Nominal top-up khusus (Rupiah)
+                Nominal lain (Rp)
               </label>
               <input
                 id="custom-topup"
@@ -216,7 +210,7 @@ export function AccountPage() {
                 disabled={submitting}
                 className="inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
-                {submitting ? "Memproses top-up..." : "Tambah Saldo Sekarang"}
+                {submitting ? "Menambah saldo…" : "Tambah saldo"}
               </button>
             </form>
           </section>
@@ -258,7 +252,6 @@ export function AccountPage() {
       <div className="space-y-6">
         <PageHeader
           title="Profil & dompet mitra"
-          description="Pantau total upah cair dari escrow, jumlah pekerjaan selesai, serta atur ketersediaan dan keahlian kategori."
           action={
             <Link
               to="/explore"
@@ -292,7 +285,7 @@ export function AccountPage() {
                     : "bg-amber-200 text-amber-950"
                 }`}
               >
-                {worker.isKycVerified ? "KYC OK" : "Belum KYC"}
+                {worker.isKycVerified ? "Terverifikasi" : "Belum terverifikasi"}
               </span>
             </div>
             <p className="text-3xl font-bold tracking-[-0.025em] tabular">
@@ -322,7 +315,7 @@ export function AccountPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
-                  Ketersediaan &amp; Keahlian Kategori (Many-to-Many)
+                  Ketersediaan &amp; keahlian
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Anda hanya dapat mengambil pekerjaan yang sesuai dengan keahlian tercentang.
