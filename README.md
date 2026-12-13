@@ -78,7 +78,7 @@ erDiagram
    npm run dev
    ```
    - Backend API: `http://localhost:3001/api`
-   - Frontend App: `http://localhost:5173`
+   - Frontend App: `http://localhost:5175`
 
 ---
 
@@ -97,10 +97,10 @@ erDiagram
 
 | No | Nama | NRP | Peran & Kontribusi |
 | --- | --- | --- | --- |
-| 1 | *(Isi Nama Anggota 1)* | *(NRP)* | Analisis masalah, pemodelan (ERD/alur), UI/UX Design 5 halaman, data `seed.ts`, QA 3 skenario uji, & presentasi |
-| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | Database Neon + Prisma, seluruh Backend Express (state machine, transaksi atomik, CRUD, dashboard API), & pondasi Frontend (`AppShell`, Fetch API client, UI kit) |
-| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | Frontend Dashboard Monitoring (agregasi global + auto-refresh 15 detik), Daftar Pesanan (search/filter/sort/pagination via URL), & Form Buat Pesanan + live kalkulator escrow |
-| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | Frontend Detail Pesanan (`/orders/:id`, panel aksi transaksi & timeline `ActivityLog`) & Master Data CRUD (Kategori, Pemesan + top-up, Mitra M:N) |
+| 1 | Putri Permata Sabila | 5027251047 | Analisis masalah, pemodelan (ERD/alur/spesifikasi `docs/`), UI/UX Design 5 halaman, data `seed.ts`, QA 3 skenario uji, & presentasi |
+| 2 | Maulana Zaki Putra Zakaria | 5027251009 | Database Neon + Prisma, seluruh Backend Express (state machine, transaksi atomik, CRUD, dashboard API), deploy Vercel, & pondasi Frontend (`PublicLayout`, `LandingPage`, `AppShell`, Fetch API client, UI kit) |
+| 3 | Tafidah Hasna Mumtazah | 5027251025 | Frontend Dashboard Monitoring (agregasi global + auto-refresh 15 detik), Daftar Pesanan (search/filter/sort/pagination via URL), & Form Buat Pesanan + live kalkulator escrow |
+| 4 | Azita Zahwa Zahida Asmoro | 5027251058 | Frontend Detail Pesanan (`/orders/:id`, panel aksi transaksi & timeline `ActivityLog`) & Master Data CRUD (Kategori, Pemesan + top-up, Mitra M:N) |
 
 ---
 
