@@ -15,10 +15,11 @@ import {
   type CustomerDto,
 } from "@bantuin/shared";
 import { categoriesApi, customersApi, ordersApi } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
 import { formatRupiah } from "../lib/format";
-import { useDemoRole } from "../lib/role-context";
 import { PageHeader } from "../components/ui/PageHeader";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { EmptyState } from "../components/ui/EmptyState";
 import { CardSkeleton } from "../components/ui/LoadingSkeleton";
 
 const DURATION_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -40,17 +41,19 @@ function getTomorrowIsoDate(): string {
 
 export function OrderFormPage() {
   const navigate = useNavigate();
-  const { role } = useDemoRole();
+  const { user, refreshUser } = useAuth();
+  const isCustomer = user?.role === "CUSTOMER";
+  const isWorker = user?.role === "WORKER";
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [loadingRef, setLoadingRef] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
 
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(user?.customerId ?? "");
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
-  const [locationArea, setLocationArea] = useState("");
+  const [locationArea, setLocationArea] = useState(user?.customer?.area ?? "");
   const [workDate, setWorkDate] = useState(getTomorrowIsoDate);
   const [durationDays, setDurationDays] = useState(1);
   const [workersNeeded, setWorkersNeeded] = useState(1);
@@ -62,11 +65,21 @@ export function OrderFormPage() {
   const loadReferenceData = () => {
     setLoadingRef(true);
     setLoadError(null);
-    Promise.all([customersApi.list(), categoriesApi.list(true)])
+    Promise.all([
+      isCustomer && user?.customer ? Promise.resolve([user.customer]) : customersApi.list(),
+      categoriesApi.list(true),
+    ])
       .then(([custRows, catRows]) => {
         setCustomers(custRows);
         setCategories(catRows);
-        setCustomerId((prev) => prev || custRows[0]?.id || "");
+        if (isCustomer && user?.customerId) {
+          setCustomerId(user.customerId);
+          if (user.customer?.area) {
+            setLocationArea((prev) => prev || user.customer!.area);
+          }
+        } else {
+          setCustomerId((prev) => prev || custRows[0]?.id || "");
+        }
         setCategoryId((prev) => prev || catRows[0]?.id || "");
       })
       .catch((err) => setLoadError(err))
@@ -74,8 +87,13 @@ export function OrderFormPage() {
   };
 
   useEffect(() => {
-    loadReferenceData();
-  }, []);
+    if (!isWorker) {
+      loadReferenceData();
+    } else {
+      setLoadingRef(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCustomer, isWorker, user?.customerId]);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === customerId) ?? null,
@@ -115,8 +133,9 @@ export function OrderFormPage() {
         workDate,
         durationDays,
         workersNeeded,
-        actorRole: role,
+        actorRole: user?.role ?? "CUSTOMER",
       });
+      await refreshUser();
       navigate(`/orders/${created.id}`);
     } catch (err) {
       setSubmitError(err);
@@ -125,11 +144,38 @@ export function OrderFormPage() {
     }
   }
 
+  if (isWorker) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Buat pesanan baru"
+          description="Fitur pembuatan pesanan jasa khusus untuk akun Pencari Jasa / UMKM atau Admin."
+        />
+        <EmptyState
+          title="Anda sedang masuk sebagai Mitra Pekerja"
+          description="Akun Mitra Pekerja digunakan untuk mencari dan mengambil pekerjaan di portal publik, bukan membuat pesanan baru."
+          action={
+            <Link
+              to="/explore"
+              className="inline-flex h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            >
+              Cari pekerjaan terbuka
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Buat pesanan baru"
-        description="Pilih pemesan, kategori bertarif standar, durasi 1–7 hari, dan jumlah pekerja. Dana ditahan otomatis di escrow."
+        description={
+          isCustomer
+            ? "Pilih kategori bertarif standar, durasi 1–7 hari, dan jumlah mitra. Dana ditahan otomatis dari saldo escrow Anda."
+            : "Pilih pemesan, kategori bertarif standar, durasi 1–7 hari, dan jumlah pekerja. Dana ditahan otomatis di escrow."
+        }
         action={
           <Link
             to="/orders"
@@ -159,25 +205,36 @@ export function OrderFormPage() {
                 >
                   Pencari jasa (Pemesan)
                 </label>
-                <select
-                  id="order-customer"
-                  required
-                  value={customerId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setCustomerId(nextId);
-                    const cust = customers.find((c) => c.id === nextId);
-                    if (cust && !locationArea) setLocationArea(cust.area);
-                  }}
-                  className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
-                >
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} — {formatRupiah(c.walletBalance)}
-                      {c.isKycVerified ? "" : " (Belum KYC)"}
-                    </option>
-                  ))}
-                </select>
+                {isCustomer && selectedCustomer ? (
+                  <div className="flex h-11 items-center justify-between rounded-[10px] border border-border bg-[#f2f6f2] px-3.5 text-sm">
+                    <span className="truncate font-semibold text-foreground">
+                      {selectedCustomer.name}
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-[#1b512d] tabular">
+                      {formatRupiah(selectedCustomer.walletBalance)}
+                    </span>
+                  </div>
+                ) : (
+                  <select
+                    id="order-customer"
+                    required
+                    value={customerId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setCustomerId(nextId);
+                      const cust = customers.find((c) => c.id === nextId);
+                      if (cust && !locationArea) setLocationArea(cust.area);
+                    }}
+                    className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                  >
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} — {formatRupiah(c.walletBalance)}
+                        {c.isKycVerified ? "" : " (Belum KYC)"}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -473,8 +530,11 @@ export function OrderFormPage() {
                       <p>
                         Submit akan memicu validasi <code>INSUFFICIENT_BALANCE</code> &amp;
                         rollback, atau{" "}
-                        <Link to="/master" className="font-semibold underline">
-                          top-up saldo di Master Data
+                        <Link
+                          to={isCustomer ? "/wallet" : "/master"}
+                          className="font-semibold underline"
+                        >
+                          {isCustomer ? "top-up saldo di Dompet Saya" : "top-up saldo di Master Data"}
                         </Link>
                         .
                       </p>

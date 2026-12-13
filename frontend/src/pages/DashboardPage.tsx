@@ -9,6 +9,7 @@ import {
   type OrderStatus,
 } from "@bantuin/shared";
 import { categoriesApi, dashboardApi } from "../lib/api";
+import { getRoleHomePath, useAuth } from "../lib/auth-context";
 import { formatDateTime } from "../lib/format";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CardSkeleton, TableSkeleton } from "../components/ui/LoadingSkeleton";
@@ -23,6 +24,8 @@ import {
 const AUTO_REFRESH_SECONDS = 15;
 
 export function DashboardPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -46,6 +49,7 @@ export function DashboardPage() {
 
   const loadSummary = useCallback(
     async (isInitial = false) => {
+      if (!isAdmin) return;
       if (isInitial) setLoading(true);
       setRefreshing(true);
       setError(null);
@@ -61,28 +65,55 @@ export function DashboardPage() {
         setSecondsLeft(AUTO_REFRESH_SECONDS);
       }
     },
-    [categoryId, status],
+    [isAdmin, categoryId, status],
   );
 
   useEffect(() => {
-    loadSummary(true);
-  }, [loadSummary]);
+    if (isAdmin) {
+      void loadSummary(true);
+    } else {
+      setLoading(false);
+    }
+  }, [isAdmin, loadSummary]);
 
   // Auto-refresh setiap 15 detik saat tab aktif, dibersihkan saat unmount
   useEffect(() => {
-    if (paused) return;
+    if (!isAdmin || paused) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [isAdmin, paused]);
 
   useEffect(() => {
-    if (!paused && secondsLeft === 0 && !refreshing) {
-      loadSummary(false);
+    if (isAdmin && !paused && secondsLeft === 0 && !refreshing) {
+      void loadSummary(false);
     }
-  }, [paused, secondsLeft, refreshing, loadSummary]);
+  }, [isAdmin, paused, secondsLeft, refreshing, loadSummary]);
+
+  if (user && !isAdmin) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Dashboard monitoring"
+          description="Ringkasan operasional lintas pengguna khusus untuk Admin / Mediator."
+        />
+        <EmptyState
+          title="Akses terbatas untuk Admin"
+          description="Masuk menggunakan akun Admin Operasional (admin@bantu.in) untuk melihat dashboard monitoring global."
+          action={
+            <Link
+              to={getRoleHomePath(user.role)}
+              className="inline-flex h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            >
+              Kembali ke ruang kerja Anda
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   const sengketaCount =
     summary?.byStatus.find((item) => item.status === "SENGKETA")?.count ?? 0;

@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Clock3,
   Pencil,
   ShieldCheck,
   UserPlus,
   XCircle,
 } from "lucide-react";
 import {
+  USER_ROLE_LABELS,
   calculateCancelCompensation,
-  type ActorRole,
+  type AuthUserDto,
   type DisputeDecision,
   type OrderDetailDto,
   type WorkerDto,
@@ -20,11 +22,20 @@ import { ErrorAlert } from "../../components/ui/ErrorAlert";
 
 interface OrderActionPanelProps {
   order: OrderDetailDto;
-  actorRole: ActorRole;
+  user: AuthUserDto;
   onUpdated: (updated: OrderDetailDto) => void;
 }
 
-export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPanelProps) {
+export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelProps) {
+  const actorRole = user.role;
+  const isAdmin = user.role === "ADMIN";
+  const isOwnerCustomer = user.role === "CUSTOMER" && user.customerId === order.customer.id;
+  const isAssignedWorker = Boolean(
+    user.role === "WORKER" &&
+      user.workerId &&
+      order.assignments.some((a) => a.workerId === user.workerId && a.status !== "CANCELLED"),
+  );
+
   const [availableWorkers, setAvailableWorkers] = useState<WorkerDto[]>([]);
   const [loadingWorkers, setLoadingWorkers] = useState(false);
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
@@ -32,7 +43,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
   const [reason, setReason] = useState("");
   const [decision, setDecision] = useState<DisputeDecision>("RELEASE_TO_WORKERS");
 
-  // State edit info terbatas (hanya MENUNGGU_MITRA)
+  // State edit info terbatas (hanya MENUNGGU_MITRA oleh Pemesan pemilik / Admin)
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(order.title);
   const [taskScope, setTaskScope] = useState(order.taskScope);
@@ -42,12 +53,30 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
 
-  const canAssign = order.allowedActions.includes("ASSIGN");
-  const canCheckIn = order.allowedActions.includes("CHECK_IN");
-  const canComplete = order.allowedActions.includes("COMPLETE");
-  const canCancel = order.allowedActions.includes("CANCEL");
-  const canReportSos = order.allowedActions.includes("REPORT_SOS");
-  const canResolveDispute = order.allowedActions.includes("RESOLVE_DISPUTE");
+  const canEditInfo = order.status === "MENUNGGU_MITRA" && (isAdmin || isOwnerCustomer);
+  const canAdminAssign = order.allowedActions.includes("ASSIGN") && isAdmin;
+  const canWorkerSelfAssign =
+    order.allowedActions.includes("ASSIGN") &&
+    user.role === "WORKER" &&
+    Boolean(user.workerId) &&
+    !isAssignedWorker;
+  const canCheckIn = order.allowedActions.includes("CHECK_IN") && (isAdmin || isAssignedWorker);
+  const canComplete = order.allowedActions.includes("COMPLETE") && (isAdmin || isOwnerCustomer);
+  const canCancel = order.allowedActions.includes("CANCEL") && (isAdmin || isOwnerCustomer);
+  const canReportSos =
+    order.allowedActions.includes("REPORT_SOS") &&
+    (isAdmin || isOwnerCustomer || isAssignedWorker);
+  const canResolveDispute = order.allowedActions.includes("RESOLVE_DISPUTE") && isAdmin;
+
+  const hasAnyAction =
+    canEditInfo ||
+    canAdminAssign ||
+    canWorkerSelfAssign ||
+    canCheckIn ||
+    canComplete ||
+    canCancel ||
+    canReportSos ||
+    canResolveDispute;
 
   useEffect(() => {
     setTitle(order.title);
@@ -64,7 +93,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
   }, [order.id]);
 
   useEffect(() => {
-    if (!canAssign) return;
+    if (!canAdminAssign) return;
     let active = true;
     setLoadingWorkers(true);
     workersApi
@@ -85,7 +114,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
     return () => {
       active = false;
     };
-  }, [canAssign, order.category.id, order.assignments]);
+  }, [canAdminAssign, order.category.id, order.assignments]);
 
   async function runMutation(fn: () => Promise<OrderDetailDto>, resetFields = true) {
     setSubmitting(true);
@@ -114,18 +143,19 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Panel Aksi Transaksi</h2>
           <p className="text-xs text-muted-foreground">
-            Peran aktif: <span className="font-semibold text-foreground">{actorRole}</span>
+            Masuk sebagai:{" "}
+            <span className="font-semibold text-foreground">{USER_ROLE_LABELS[user.role]}</span>
           </p>
         </div>
-        {order.status === "MENUNGGU_MITRA" && (
+        {canEditInfo && (
           <button
             type="button"
             onClick={() => setIsEditing((v) => !v)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
+            className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
           >
             <Pencil className="size-3.5" />
             {isEditing ? "Tutup Edit" : "Edit Info"}
@@ -136,11 +166,11 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
       <ErrorAlert error={actionError} />
 
       {/* Form Edit Terbatas saat MENUNGGU_MITRA */}
-      {isEditing && order.status === "MENUNGGU_MITRA" && (
+      {isEditing && canEditInfo && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            runMutation(() =>
+            void runMutation(() =>
               ordersApi.updateInfo(order.id, {
                 title,
                 taskScope,
@@ -196,8 +226,30 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
         </form>
       )}
 
-      {/* 1. ASSIGN MITRA */}
-      {canAssign && (
+      {/* 1A. WORKER SELF-ASSIGN */}
+      {canWorkerSelfAssign && user.workerId && (
+        <div className="space-y-2.5 rounded-xl border border-primary/30 bg-secondary/40 p-4">
+          <p className="text-xs font-semibold text-[#1b512d]">
+            Lowongan terbuka ({order.assignedWorkersCount}/{order.workersNeeded} mitra terisi)
+          </p>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() =>
+              void runMutation(() =>
+                ordersApi.assign(order.id, { workerId: user.workerId!, actorRole: "WORKER" }),
+              )
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
+          >
+            <UserPlus className="size-4" />
+            {submitting ? "Memproses..." : "Ambil Pekerjaan Ini"}
+          </button>
+        </div>
+      )}
+
+      {/* 1B. ADMIN ASSIGN MITRA */}
+      {canAdminAssign && (
         <div className="space-y-2.5 rounded-xl border border-border bg-opportunity-soft/60 p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-foreground">
             <span>
@@ -227,7 +279,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
                 type="button"
                 disabled={submitting || !selectedWorkerId}
                 onClick={() =>
-                  runMutation(() =>
+                  void runMutation(() =>
                     ordersApi.assign(order.id, { workerId: selectedWorkerId, actorRole }),
                   )
                 }
@@ -238,6 +290,27 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Contextual waiting info for Customer during MENUNGGU_MITRA / TERKONFIRMASI */}
+      {isOwnerCustomer && order.status === "MENUNGGU_MITRA" && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-[#f2f6f2] p-3.5 text-xs leading-5 text-muted-foreground">
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            Pesanan Anda tayang di portal pencarian pekerjaan. Menunggu mitra sesuai keahlian
+            mengambil pekerjaan ({order.assignedWorkersCount}/{order.workersNeeded} terisi).
+          </span>
+        </div>
+      )}
+
+      {isOwnerCustomer && order.status === "TERKONFIRMASI" && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-[#f2f6f2] p-3.5 text-xs leading-5 text-muted-foreground">
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            Kuota mitra sudah terpenuhi. Menunggu mitra melakukan <strong>Check-in</strong> di
+            lokasi untuk memulai kerja dan mengaktifkan polis asuransi mikro.
+          </span>
         </div>
       )}
 
@@ -257,13 +330,26 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             type="button"
             disabled={submitting}
             onClick={() =>
-              runMutation(() => ordersApi.checkIn(order.id, { actorRole, note: note || undefined }))
+              void runMutation(() =>
+                ordersApi.checkIn(order.id, { actorRole, note: note || undefined }),
+              )
             }
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-white hover:bg-[#176646] disabled:opacity-50"
           >
             <ShieldCheck className="size-4" />
             {submitting ? "Memproses Check-in..." : "Check-in & Aktifkan Polis"}
           </button>
+        </div>
+      )}
+
+      {/* Contextual waiting info for Worker during BERLANGSUNG */}
+      {isAssignedWorker && order.status === "BERLANGSUNG" && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-success-soft p-3.5 text-xs leading-5 text-[#17462d]">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            Pekerjaan sedang berlangsung dengan polis asuransi mikro aktif. Upah akan otomatis
+            masuk ke dompet Anda setelah pemesan mengonfirmasi selesai.
+          </span>
         </div>
       )}
 
@@ -283,7 +369,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             type="button"
             disabled={submitting}
             onClick={() =>
-              runMutation(() =>
+              void runMutation(() =>
                 ordersApi.complete(order.id, { actorRole, note: note || undefined }),
               )
             }
@@ -312,7 +398,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             type="button"
             disabled={submitting || !reason.trim()}
             onClick={() =>
-              runMutation(() =>
+              void runMutation(() =>
                 ordersApi.reportSos(order.id, { reason: reason.trim(), actorRole }),
               )
             }
@@ -324,7 +410,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
         </div>
       )}
 
-      {/* 5. RESOLVE DISPUTE */}
+      {/* 5. RESOLVE DISPUTE (ADMIN ONLY) */}
       {canResolveDispute && (
         <div className="space-y-2.5 rounded-xl border border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4">
           <p className="text-xs font-semibold text-destructive">
@@ -353,7 +439,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             type="button"
             disabled={submitting || !note.trim()}
             onClick={() =>
-              runMutation(() =>
+              void runMutation(() =>
                 ordersApi.resolveDispute(order.id, {
                   decision,
                   note: note.trim(),
@@ -366,6 +452,12 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             <ShieldCheck className="size-4" />
             {submitting ? "Memproses Mediasi..." : "Putuskan Sengketa"}
           </button>
+        </div>
+      )}
+
+      {!isAdmin && order.status === "SENGKETA" && (
+        <div className="rounded-xl border border-destructive/25 bg-[color-mix(in_srgb,var(--destructive)_6%,var(--card))] p-4 text-xs leading-5 text-destructive">
+          Dana escrow sedang ditahan sementara untuk proses mediasi oleh <strong>Admin / Mediator</strong>.
         </div>
       )}
 
@@ -389,7 +481,7 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
             type="button"
             disabled={submitting || !reason.trim()}
             onClick={() =>
-              runMutation(() =>
+              void runMutation(() =>
                 ordersApi.cancel(order.id, { reason: reason.trim(), actorRole }),
               )
             }
@@ -401,12 +493,16 @@ export function OrderActionPanel({ order, actorRole, onUpdated }: OrderActionPan
         </div>
       )}
 
-      {order.allowedActions.length === 0 && (
+      {order.allowedActions.length === 0 ? (
         <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
           Pesanan berada pada status akhir (<strong>{order.status}</strong>). Tidak ada aksi
           lanjutan yang tersedia.
         </div>
-      )}
+      ) : !hasAnyAction ? (
+        <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
+          Tidak ada aksi yang diperlukan dari peran akun Anda pada tahap status ini.
+        </div>
+      ) : null}
     </div>
   );
 }

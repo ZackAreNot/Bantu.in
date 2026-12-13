@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Layers, Users, Wrench } from "lucide-react";
+import { getRoleHomePath, useAuth } from "../lib/auth-context";
+import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CategoriesTab } from "../features/master/CategoriesTab";
 import { CustomersTab } from "../features/master/CustomersTab";
@@ -8,7 +11,31 @@ import { WorkersTab } from "../features/master/WorkersTab";
 type MasterTab = "categories" | "customers" | "workers";
 
 export function MasterPage() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<MasterTab>("categories");
+
+  if (user && user.role !== "ADMIN") {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Master data"
+          description="Halaman pengelolaan master data khusus untuk Admin Operasional."
+        />
+        <EmptyState
+          title="Akses terbatas untuk Admin"
+          description="Halaman Master Data hanya dapat diakses oleh akun Admin / Mediator."
+          action={
+            <Link
+              to={getRoleHomePath(user.role)}
+              className="inline-flex h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            >
+              Kembali ke ruang kerja Anda
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   const tabs: { id: MasterTab; label: string; icon: typeof Layers }[] = [
     { id: "categories", label: "Kategori & Tarif", icon: Layers },
