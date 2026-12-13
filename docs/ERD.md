@@ -2,7 +2,7 @@
 
 > **Database:** Neon PostgreSQL  
 > **ORM & Migrasi:** Prisma (`backend/prisma/schema.prisma`)  
-> **Jumlah Tabel:** 7 tabel relasional (syarat Brief: minimal 4 tabel)
+> **Jumlah Tabel:** 8 tabel relasional (syarat Brief: minimal 4 tabel)
 
 ---
 
@@ -10,6 +10,8 @@
 
 ```mermaid
 erDiagram
+    User |o--o| Customer : "akun login pemesan"
+    User |o--o| Worker : "akun login mitra"
     Category ||--o{ WorkerCategory : "dimiliki mitra"
     Worker ||--o{ WorkerCategory : "punya keahlian"
     Category ||--o{ Order : "mengkategorikan"
@@ -17,6 +19,18 @@ erDiagram
     Order ||--o{ OrderAssignment : "memuat penugasan (induk-detail)"
     Worker ||--o{ OrderAssignment : "mengerjakan"
     Order ||--o{ ActivityLog : "mencatat audit log"
+
+    User {
+        uuid id PK
+        string email UK
+        string passwordHash
+        string name
+        enum role "CUSTOMER | WORKER | ADMIN"
+        uuid customerId FK, UK
+        uuid workerId FK, UK
+        datetime createdAt
+        datetime updatedAt
+    }
 
     Category {
         uuid id PK

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient, type OrderStatus } from "@prisma/client";
 import { calculateCancelCompensation, calculateOrderPricing } from "@bantuin/shared";
+import { hashPassword } from "../src/lib/auth.js";
 
 const prisma = new PrismaClient();
 
@@ -34,6 +35,7 @@ async function main() {
   await prisma.activityLog.deleteMany();
   await prisma.orderAssignment.deleteMany();
   await prisma.order.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.workerCategory.deleteMany();
   await prisma.worker.deleteMany();
   await prisma.customer.deleteMany();
@@ -648,7 +650,129 @@ async function main() {
     }
   }
 
-  console.log("[seed] Selesai: 5 kategori, 5 pemesan, 8 mitra (M:N), dan 14 pesanan lintas 6 status.");
+  // 5. Akun Login Demo Deterministik (Pencari Jasa, Mitra Pekerja, Admin / Mediator)
+  const demoPasswordHash = hashPassword("demo123");
+  const adminPasswordHash = hashPassword("admin123");
+
+  await prisma.user.createMany({
+    data: [
+      {
+        id: "44444444-4444-4444-8444-444444444401",
+        email: "rina@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Keluarga Ibu Rina",
+        role: "CUSTOMER",
+        customerId: IDS.custRina,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444402",
+        email: "warung@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Warung Makan Bu Tini (UMKM)",
+        role: "CUSTOMER",
+        customerId: IDS.custWarung,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444403",
+        email: "kopi@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Kopi Seduh Ruko ITS (UMKM)",
+        role: "CUSTOMER",
+        customerId: IDS.custBudi,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444404",
+        email: "dedi@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Bapak Dedi (Saldo Minim)",
+        role: "CUSTOMER",
+        customerId: IDS.custTipis,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444405",
+        email: "tokobaru@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Toko Baru (Belum KYC)",
+        role: "CUSTOMER",
+        customerId: IDS.custBelumKyc,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444411",
+        email: "siti@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Siti Aminah",
+        role: "WORKER",
+        workerId: IDS.wrkSiti,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444412",
+        email: "agus@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Agus Santoso",
+        role: "WORKER",
+        workerId: IDS.wrkAgus,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444413",
+        email: "joko@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Joko Prasetyo",
+        role: "WORKER",
+        workerId: IDS.wrkJoko,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444414",
+        email: "dewi@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Dewi Lestari",
+        role: "WORKER",
+        workerId: IDS.wrkDewi,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444415",
+        email: "hendra@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Hendra Wijaya",
+        role: "WORKER",
+        workerId: IDS.wrkHendra,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444416",
+        email: "ningsih@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Sri Ningsih",
+        role: "WORKER",
+        workerId: IDS.wrkNingsih,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444417",
+        email: "fajar@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Fajar Ramadhan",
+        role: "WORKER",
+        workerId: IDS.wrkFajar,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444418",
+        email: "rizal@bantu.in",
+        passwordHash: demoPasswordHash,
+        name: "Rizal (Belum KYC)",
+        role: "WORKER",
+        workerId: IDS.wrkRizal,
+      },
+      {
+        id: "44444444-4444-4444-8444-444444444499",
+        email: "admin@bantu.in",
+        passwordHash: adminPasswordHash,
+        name: "Admin Operasional bantu.in",
+        role: "ADMIN",
+      },
+    ],
+  });
+
+  console.log(
+    "[seed] Selesai: 5 kategori, 5 pemesan, 8 mitra (M:N), 14 pesanan lintas 6 status, dan 14 akun login demo.",
+  );
 }
 
 main()

@@ -50,6 +50,15 @@ export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
 export const CUSTOMER_TYPES = ["INDIVIDUAL", "UMKM"] as const;
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 
+export const USER_ROLES = ["CUSTOMER", "WORKER", "ADMIN"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  CUSTOMER: "Pencari Jasa",
+  WORKER: "Mitra Pekerja",
+  ADMIN: "Admin / Mediator",
+};
+
 export const ACTOR_ROLES = ["CUSTOMER", "WORKER", "ADMIN", "SYSTEM"] as const;
 export type ActorRole = (typeof ACTOR_ROLES)[number];
 
@@ -78,6 +87,10 @@ export const ALLOWED_ACTIONS_BY_STATUS: Readonly<Record<OrderStatus, readonly Or
 
 export const ERROR_CODES = [
   "VALIDATION_FAILED",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "INVALID_CREDENTIALS",
+  "EMAIL_ALREADY_EXISTS",
   "KYC_REQUIRED",
   "INSUFFICIENT_BALANCE",
   "SKILL_MISMATCH",
@@ -156,6 +169,22 @@ export interface WorkerDto {
   categories: Pick<CategoryDto, "id" | "slug" | "name">[];
 }
 
+export interface AuthUserDto {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  customerId: string | null;
+  workerId: string | null;
+  customer: CustomerDto | null;
+  worker: WorkerDto | null;
+}
+
+export interface AuthResponseDto {
+  token: string;
+  user: AuthUserDto;
+}
+
 export interface OrderAssignmentDto {
   id: string;
   orderId: string;
@@ -185,11 +214,13 @@ export interface OrderListItemDto {
   id: string;
   orderCode: string;
   title: string;
+  taskScope: string;
   locationArea: string;
   workDate: string;
   durationDays: number;
   workersNeeded: number;
   assignedWorkersCount: number;
+  dailyRateSnapshot: number;
   escrowAmount: number;
   status: OrderStatus;
   createdAt: string;
@@ -198,8 +229,6 @@ export interface OrderListItemDto {
 }
 
 export interface OrderDetailDto extends OrderListItemDto {
-  taskScope: string;
-  dailyRateSnapshot: number;
   insuranceFeeSnapshot: number;
   wageSubtotal: number;
   insuranceTotal: number;

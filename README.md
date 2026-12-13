@@ -13,7 +13,7 @@ Final Project Mata Kuliah **Pemrograman Web (ET234305)** · Semester 3 · Depart
 | [AGENTS.md](./AGENTS.md) | Panduan arsitektur, aturan main AI/vibecoding, dan Definition of Done |
 | [docs/PRD.md](./docs/PRD.md) | Analisis masalah, target pengguna, ruang lingkup MVP, skenario uji, & pembagian kerja |
 | [docs/BUSINESS_RULES.md](./docs/BUSINESS_RULES.md) | State machine (6 status), 3 aturan bisnis backend, rumus escrow, & transaksi atomik |
-| [docs/ERD.md](./docs/ERD.md) | Diagram ERD (Mermaid), 7 tabel Prisma, relasi induk–detail & many-to-many |
+| [docs/ERD.md](./docs/ERD.md) | Diagram ERD (Mermaid), 8 tabel Prisma (`User`, master, transaksi, log), relasi induk–detail & M:N |
 | [docs/API.md](./docs/API.md) | Kontrak REST API Express (CRUD, search/filter/sort/pagination, aksi transaksional, dashboard) |
 | [DESIGN.md](./DESIGN.md) | Panduan visual, warna status, layout halaman, & state antarmuka |
 
@@ -36,6 +36,8 @@ Detail lengkap kolom dan constraint tersedia di [docs/ERD.md](./docs/ERD.md).
 
 ```mermaid
 erDiagram
+    User |o--o| Customer : "login sebagai pemesan"
+    User |o--o| Worker : "login sebagai mitra"
     Category ||--o{ WorkerCategory : "dimiliki oleh"
     Worker ||--o{ WorkerCategory : "memiliki keahlian"
     Category ||--o{ Order : "mengkategorikan"
@@ -79,6 +81,22 @@ erDiagram
    ```
    - Backend API: `http://localhost:3001/api`
    - Frontend App: `http://localhost:5175`
+   - Portal Pencarian Kerja Publik: `http://localhost:5175/explore`
+   - Halaman Login & Akun Demo 1 Klik: `http://localhost:5175/login`
+
+---
+
+## Akun Demo Siap Pakai (Hasil `npm run db:seed`)
+
+| Peran | Email | Kata Sandi | Keterangan |
+| --- | --- | --- | --- |
+| Pencari Jasa | `rina@bantu.in` | `demo123` | Saldo Rp 2.500.000 · KYC Terverifikasi |
+| Pencari Jasa (UMKM) | `warung@bantu.in` | `demo123` | Saldo Rp 4.000.000 · Pemilik pesanan bazar |
+| Pencari Jasa (Uji Negative) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` |
+| Mitra Pekerja | `siti@bantu.in` | `demo123` | Tersedia · ART Harian & Kebersihan |
+| Mitra Pekerja | `joko@bantu.in` | `demo123` | Tersedia · Tenaga Angkut & Staf UMKM |
+| Mitra Pekerja | `agus@bantu.in` | `demo123` | Sedang bertugas · Siap uji Check-in |
+| Admin / Mediator | `admin@bantu.in` | `admin123` | Dashboard Monitoring, Mediasi SOS, & Master Data |
 
 ---
 

@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import type { WorkerDto } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { badRequest, conflict, notFound } from "../lib/app-error.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -128,6 +128,13 @@ export async function createWorker(req: Request, res: Response) {
 export async function updateWorker(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const body = parseWithSchema(workerUpdateSchema, req.body);
+
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    if (req.authUser.role !== "WORKER" || req.authUser.workerId !== id) {
+      throw forbidden("Anda hanya dapat mengubah profil mitra milik sendiri.");
+    }
+    delete body.isKycVerified;
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
     const existing = await tx.worker.findUnique({ where: { id } });

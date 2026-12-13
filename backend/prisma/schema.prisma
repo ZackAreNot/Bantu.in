@@ -39,6 +39,29 @@ enum ActorRole {
   SYSTEM
 }
 
+enum UserRole {
+  CUSTOMER
+  WORKER
+  ADMIN
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  customerId   String?   @unique
+  workerId     String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  worker       Worker?   @relation(fields: [workerId], references: [id], onDelete: SetNull)
+
+  @@map("users")
+}
+
 model Category {
   id                 String           @id @default(uuid())
   slug               String           @unique
@@ -68,6 +91,7 @@ model Customer {
   updatedAt     DateTime     @updatedAt
 
   orders        Order[]
+  user          User?
 
   @@map("customers")
 }
@@ -86,6 +110,7 @@ model Worker {
 
   categories         WorkerCategory[]
   assignments        OrderAssignment[]
+  user               User?
 
   @@map("workers")
 }
