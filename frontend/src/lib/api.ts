@@ -2,6 +2,8 @@ import type {
   ActorRole,
   ApiErrorResponse,
   ApiSuccessResponse,
+  AuthResponseDto,
+  AuthUserDto,
   CategoryDto,
   CustomerDto,
   CustomerType,
@@ -19,6 +21,32 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.DEV ? "http://localhost:3001/api" : "/api")
 ).replace(/\/+$/, "");
+
+const AUTH_TOKEN_KEY = "bantuin_auth_token";
+
+export function getAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string) {
+  try {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+  } catch {
+    // Abaikan jika storage diblokir
+  }
+}
+
+export function clearAuthToken() {
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // Abaikan jika storage diblokir
+  }
+}
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -51,12 +79,14 @@ function buildQuery(params: Record<string, string | number | boolean | undefined
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAuthToken();
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
     });
@@ -96,6 +126,36 @@ export const healthApi = {
     const res = await requestJson<ApiSuccessResponse<{ status: string; database: string }>>(
       "/health",
     );
+    return res.data;
+  },
+};
+
+export const authApi = {
+  async login(payload: { email: string; password: string }) {
+    const res = await requestJson<ApiSuccessResponse<AuthResponseDto>>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+  async register(payload: {
+    role: "CUSTOMER" | "WORKER";
+    name: string;
+    email: string;
+    password: string;
+    area: string;
+    phone: string;
+    customerType?: CustomerType;
+    categoryIds?: string[];
+  }) {
+    const res = await requestJson<ApiSuccessResponse<AuthResponseDto>>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+  async me() {
+    const res = await requestJson<ApiSuccessResponse<AuthUserDto>>("/auth/me");
     return res.data;
   },
 };
@@ -251,6 +311,8 @@ export interface ListOrdersParams {
   search?: string;
   status?: OrderStatus | "";
   categoryId?: string;
+  customerId?: string;
+  workerId?: string;
   sortBy?: "createdAt" | "workDate" | "escrowAmount";
   sortOrder?: "asc" | "desc";
   page?: number;
@@ -263,6 +325,8 @@ export const ordersApi = {
       search: params.search,
       status: params.status || undefined,
       categoryId: params.categoryId || undefined,
+      customerId: params.customerId || undefined,
+      workerId: params.workerId || undefined,
       sortBy: params.sortBy,
       sortOrder: params.sortOrder,
       page: params.page,

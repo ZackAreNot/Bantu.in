@@ -110,7 +110,7 @@ export function LandingPage() {
     if (searchQuery.trim()) params.set("search", searchQuery.trim());
     if (selectedCategoryId) params.set("categoryId", selectedCategoryId);
     const qs = params.toString();
-    navigate(qs ? `/orders?${qs}` : "/orders");
+    navigate(qs ? `/explore?${qs}` : "/explore");
   };
 
   return (
@@ -182,7 +182,7 @@ export function LandingPage() {
                 type="submit"
                 className="inline-flex h-12 items-center justify-center rounded-[10px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover xl:col-span-2"
               >
-                Cari pesanan
+                Cari pekerjaan
               </button>
             </form>
 
@@ -190,9 +190,9 @@ export function LandingPage() {
               to="/orders/new"
               className="mt-4 inline-flex min-h-11 w-fit flex-wrap items-center gap-2 rounded-lg px-1 text-base font-semibold text-white transition-colors duration-150 hover:text-[#def4c6]"
             >
-              Butuh bantuan cepat?
+              Sedang mencari tenaga bantuan?
               <span className="inline-flex items-center gap-1.5 text-[#def4c6]">
-                Buat pesanan 1–7 hari
+                Pasang pesanan 1–7 hari
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </span>
             </Link>
@@ -262,10 +262,10 @@ export function LandingPage() {
           </div>
 
           <Link
-            to="/master"
+            to="/explore"
             className="inline-flex min-h-11 w-fit items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
           >
-            Kelola master kategori
+            Lihat semua pekerjaan
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
@@ -299,7 +299,7 @@ export function LandingPage() {
                 return (
                   <li key={category.id} className="min-w-0">
                     <Link
-                      to={`/orders?categoryId=${category.id}`}
+                      to={`/explore?categoryId=${category.id}`}
                       className="flex h-full min-h-24 items-start gap-3.5 rounded-xl border border-[#d4ded6] bg-white p-4 text-left transition-[border-color,background-color] duration-150 hover:border-primary hover:bg-[#fbfdfb] active:bg-secondary/35 sm:p-5"
                     >
                       <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#def4c6]/70 text-[#1b512d]">
@@ -334,7 +334,7 @@ export function LandingPage() {
               {ACTIVE_AREAS.map((area) => (
                 <li key={area}>
                   <Link
-                    to={`/orders?search=${encodeURIComponent(area.split(",")[0])}`}
+                    to={`/explore?search=${encodeURIComponent(area.split(",")[0])}`}
                     className="inline-flex min-h-11 items-center rounded-[10px] border border-transparent bg-white/85 px-4 text-sm font-semibold text-foreground transition-[border-color,background-color,color] duration-150 hover:border-primary hover:bg-white hover:text-primary"
                   >
                     {area}
@@ -370,16 +370,24 @@ export function LandingPage() {
                 </h3>
               </div>
               <p className="mt-3.5 max-w-lg text-base leading-7 text-muted-foreground">
-                Lihat daftar pesanan terbuka sesuai keahlian, check-in dengan polis asuransi
-                mikro aktif, dan terima upah langsung ke dompet setelah selesai.
+                Jelajahi lowongan terbuka sesuai keahlian, ambil pekerjaan dalam satu klik,
+                check-in dengan polis asuransi mikro aktif, dan terima upah langsung ke dompet.
               </p>
-              <Link
-                to="/orders"
-                className="mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
-              >
-                Lihat daftar pesanan
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/explore"
+                  className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+                >
+                  Cari pekerjaan terbuka
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/register?role=WORKER"
+                  className="inline-flex h-12 items-center rounded-[10px] px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+                >
+                  Daftar jadi mitra
+                </Link>
+              </div>
             </article>
 
             <article className="flex flex-col items-start bg-[#1b512d] p-6 text-white sm:p-8 lg:p-10">
@@ -395,13 +403,21 @@ export function LandingPage() {
                 Pesan 1 hingga 10 pekerja selama 1–7 hari dengan rincian tugas terkunci,
                 kalkulasi escrow otomatis, dan pemantauan status real-time.
               </p>
-              <Link
-                to="/orders/new"
-                className="mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-[#def4c6] px-5 text-sm font-semibold text-[#1b512d] transition-colors duration-150 hover:bg-[#cfe9b4]"
-              >
-                Buat pesanan sekarang
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/orders/new"
+                  className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-[#def4c6] px-5 text-sm font-semibold text-[#1b512d] transition-colors duration-150 hover:bg-[#cfe9b4]"
+                >
+                  Buat pesanan sekarang
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/register?role=CUSTOMER"
+                  className="inline-flex h-12 items-center rounded-[10px] px-4 text-sm font-semibold text-white/90 transition-colors duration-150 hover:bg-white/10"
+                >
+                  Daftar pencari jasa
+                </Link>
+              </div>
             </article>
           </div>
         </div>
@@ -464,17 +480,17 @@ export function LandingPage() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
-              to="/dashboard"
-              className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-border bg-white px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary"
+              to="/explore"
+              className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
             >
-              Buka dashboard monitoring
+              Jelajahi pekerjaan terbuka
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
-              to="/orders"
-              className="inline-flex h-12 items-center gap-2 rounded-[10px] px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+              to="/login"
+              className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-border bg-white px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary"
             >
-              Jelajahi semua pesanan
+              Masuk / Coba akun demo
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
