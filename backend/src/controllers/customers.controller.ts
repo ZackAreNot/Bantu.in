@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { CUSTOMER_TYPES, type CustomerDto } from "@bantuin/shared";
+import { profilePhoneSchema } from "../lib/profile-phone.js";
 import { prisma } from "../lib/prisma.js";
-import { notFound } from "../lib/app-error.js";
+import { conflict, forbidden, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -14,7 +15,7 @@ const customerCreateSchema = z.object({
   name: z.string().trim().min(2, "Nama pemesan minimal 2 karakter.").max(100),
   type: z.enum(CUSTOMER_TYPES),
   area: z.string().trim().min(2, "Area minimal 2 karakter.").max(100),
-  phone: z.string().trim().min(8, "Nomor telepon minimal 8 karakter.").max(25),
+  phone: profilePhoneSchema,
   isKycVerified: z.boolean().optional().default(true),
   walletBalance: z.coerce
     .number()
@@ -75,6 +76,14 @@ export async function updateCustomer(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const body = parseWithSchema(customerUpdateSchema, req.body);
 
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    if (req.authUser.role !== "CUSTOMER" || req.authUser.customerId !== id) {
+      throw forbidden("Anda hanya dapat mengubah profil pencari jasa milik sendiri.");
+    }
+    delete body.isKycVerified;
+    delete body.walletBalance;
+  }
+
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing) {
     throw notFound("Data pencari jasa tidak ditemukan.");
@@ -91,6 +100,12 @@ export async function updateCustomer(req: Request, res: Response) {
 export async function topUpCustomerWallet(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
   const { amount } = parseWithSchema(topUpSchema, req.body);
+
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    if (req.authUser.role !== "CUSTOMER" || req.authUser.customerId !== id) {
+      throw forbidden("Anda hanya dapat mengisi saldo dompet milik sendiri.");
+    }
+  }
 
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing) {
@@ -109,10 +124,22 @@ export async function topUpCustomerWallet(req: Request, res: Response) {
 
 export async function deleteCustomer(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
+  if (req.authUser && req.authUser.role !== "ADMIN") {
+    throw forbidden("Hanya admin yang dapat menghapus data pemesan.");
+  }
 
-  const existing = await prisma.customer.findUnique({ where: { id } });
+  const existing = await prisma.customer.findUnique({
+    where: { id },
+    include: { _count: { select: { orders: true } } },
+  });
   if (!existing) {
     throw notFound("Data pencari jasa tidak ditemukan.");
+  }
+  if (existing._count.orders > 0) {
+    throw conflict(
+      "RESOURCE_IN_USE",
+      `Pemesan "${existing.name}" masih memiliki ${existing._count.orders} riwayat pesanan sehingga tidak dapat dihapus.`,
+    );
   }
 
   await prisma.customer.delete({ where: { id } });

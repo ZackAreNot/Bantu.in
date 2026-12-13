@@ -34,3 +34,11 @@ export function notFound(message: string) {
 export function conflict(code: ErrorCode, message: string) {
   return new AppError(409, code, message);
 }
+
+export function unauthorized(message = "Sesi login diperlukan untuk mengakses halaman atau aksi ini.") {
+  return new AppError(401, "UNAUTHORIZED", message);
+}
+
+export function forbidden(message = "Akun Anda tidak memiliki izin untuk melakukan aksi ini.") {
+  return new AppError(403, "FORBIDDEN", message);
+}

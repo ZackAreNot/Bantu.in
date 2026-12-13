@@ -5,10 +5,13 @@ import {
   listCategories,
   updateCategory,
 } from "../controllers/categories.controller.js";
+import { requireRole } from "../middlewares/auth.js";
+
+const adminOnly = requireRole("ADMIN");
 
 export const categoriesRouter = Router();
 
 categoriesRouter.get("/", listCategories);
-categoriesRouter.post("/", createCategory);
-categoriesRouter.put("/:id", updateCategory);
-categoriesRouter.delete("/:id", deleteCategory);
+categoriesRouter.post("/", adminOnly, createCategory);
+categoriesRouter.put("/:id", adminOnly, updateCategory);
+categoriesRouter.delete("/:id", adminOnly, deleteCategory);

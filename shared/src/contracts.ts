@@ -50,6 +50,15 @@ export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
 export const CUSTOMER_TYPES = ["INDIVIDUAL", "UMKM"] as const;
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 
+export const USER_ROLES = ["CUSTOMER", "WORKER", "ADMIN"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  CUSTOMER: "Pencari Jasa",
+  WORKER: "Mitra Pekerja",
+  ADMIN: "Admin / Mediator",
+};
+
 export const ACTOR_ROLES = ["CUSTOMER", "WORKER", "ADMIN", "SYSTEM"] as const;
 export type ActorRole = (typeof ACTOR_ROLES)[number];
 
@@ -78,6 +87,11 @@ export const ALLOWED_ACTIONS_BY_STATUS: Readonly<Record<OrderStatus, readonly Or
 
 export const ERROR_CODES = [
   "VALIDATION_FAILED",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "INVALID_CREDENTIALS",
+  "EMAIL_ALREADY_EXISTS",
+  "PHONE_ALREADY_EXISTS",
   "KYC_REQUIRED",
   "INSUFFICIENT_BALANCE",
   "SKILL_MISMATCH",
@@ -156,6 +170,22 @@ export interface WorkerDto {
   categories: Pick<CategoryDto, "id" | "slug" | "name">[];
 }
 
+export interface AuthUserDto {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  customerId: string | null;
+  workerId: string | null;
+  customer: CustomerDto | null;
+  worker: WorkerDto | null;
+}
+
+export interface AuthResponseDto {
+  token: string;
+  user: AuthUserDto;
+}
+
 export interface OrderAssignmentDto {
   id: string;
   orderId: string;
@@ -185,11 +215,13 @@ export interface OrderListItemDto {
   id: string;
   orderCode: string;
   title: string;
+  taskScope: string;
   locationArea: string;
   workDate: string;
   durationDays: number;
   workersNeeded: number;
   assignedWorkersCount: number;
+  dailyRateSnapshot: number;
   escrowAmount: number;
   status: OrderStatus;
   createdAt: string;
@@ -198,8 +230,6 @@ export interface OrderListItemDto {
 }
 
 export interface OrderDetailDto extends OrderListItemDto {
-  taskScope: string;
-  dailyRateSnapshot: number;
   insuranceFeeSnapshot: number;
   wageSubtotal: number;
   insuranceTotal: number;
@@ -283,4 +313,26 @@ export function calculateCancelCompensation(params: {
     totalCompensation,
     refundToCustomer,
   };
+}
+
+
+export const MOBILE_PHONE_ERROR = "Masukkan nomor HP Indonesia yang valid, misalnya 081234567890.";
+export const PAST_WORK_DATE_ERROR = "Tanggal mulai kerja harus hari ini atau setelahnya.";
+
+export function normalizeMobilePhone(value: string): string | null {
+  const compact = value.replace(/[\s().-]/g, "");
+  const match = /^(?:\+?62|0)(8[0-9]{8,11})$/.exec(compact);
+  return match ? "0" + match[1] : null;
+}
+
+const jakartaCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function getJakartaDate(date = new Date()): string {
+  const parts = jakartaCalendar.formatToParts(date);
+  return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)?.value).join("-");
 }

@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import {
   calculateCancelCompensation,
   calculateOrderPricing,
+  getJakartaDate,
+  PAST_WORK_DATE_ERROR,
   type ActorRole,
   type DisputeDecision,
   type OrderDetailDto,
@@ -161,7 +163,20 @@ export interface CreateOrderInput {
   actorRole: ActorRole;
 }
 
+function assertBookableDate(workDate: Date) {
+  if (workDate.toISOString().slice(0, 10) < getJakartaDate()) {
+    throw badRequest("VALIDATION_FAILED", PAST_WORK_DATE_ERROR, {
+      workDate: [PAST_WORK_DATE_ERROR],
+    });
+  }
+}
+
+async function lockOrder(tx: Prisma.TransactionClient, orderId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+}
+
 export async function createOrder(input: CreateOrderInput): Promise<OrderDetailDto> {
+  assertBookableDate(input.workDate);
   const orderId = await prisma.$transaction(async (tx) => {
     const [category, customer] = await Promise.all([
       tx.category.findUnique({ where: { id: input.categoryId } }),
@@ -272,6 +287,7 @@ export async function updateOrderInfo(
   input: UpdateOrderInfoInput,
 ): Promise<OrderDetailDto> {
   await prisma.$transaction(async (tx) => {
+    await lockOrder(tx, orderId);
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) {
       throw notFound("Pesanan tidak ditemukan.");
@@ -284,13 +300,16 @@ export async function updateOrderInfo(
       );
     }
 
+    const dateChanged = input.workDate.toISOString().slice(0, 10) !== order.workDate.toISOString().slice(0, 10);
+    if (dateChanged) assertBookableDate(input.workDate);
+
     await tx.order.update({
       where: { id: orderId },
       data: {
         title: input.title,
         taskScope: input.taskScope,
         locationArea: input.locationArea,
-        workDate: input.workDate,
+        ...(dateChanged ? { workDate: input.workDate } : {}),
       },
     });
 
@@ -314,6 +333,7 @@ export async function assignWorker(
   input: { workerId: string; actorRole: ActorRole },
 ): Promise<OrderDetailDto> {
   await prisma.$transaction(async (tx) => {
+    await lockOrder(tx, orderId);
     const order = await tx.order.findUnique({
       where: { id: orderId },
       include: {
@@ -619,6 +639,7 @@ export async function cancelOrder(
   input: { actorRole: ActorRole; reason: string },
 ): Promise<OrderDetailDto> {
   await prisma.$transaction(async (tx) => {
+    await lockOrder(tx, orderId);
     const order = await tx.order.findUnique({
       where: { id: orderId },
       include: {

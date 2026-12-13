@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import type { CategoryDto } from "@bantuin/shared";
 import { prisma } from "../lib/prisma.js";
-import { notFound } from "../lib/app-error.js";
+import { conflict, notFound } from "../lib/app-error.js";
 import { sendSuccess } from "../lib/response.js";
 import { parseWithSchema } from "../middlewares/validate.js";
 
@@ -131,9 +131,19 @@ export async function updateCategory(req: Request, res: Response) {
 export async function deleteCategory(req: Request, res: Response) {
   const { id } = parseWithSchema(uuidParamSchema, req.params);
 
-  const existing = await prisma.category.findUnique({ where: { id } });
+  const existing = await prisma.category.findUnique({
+    where: { id },
+    include: { _count: { select: { orders: true } } },
+  });
   if (!existing) {
     throw notFound("Kategori tidak ditemukan.");
+  }
+  if (existing._count.orders > 0) {
+    const status = existing.isActive ? "Kategori ini bisa dinonaktifkan." : "Kategori ini sudah nonaktif.";
+    throw conflict(
+      "RESOURCE_IN_USE",
+      `Kategori "${existing.name}" tidak dapat dihapus karena tercatat pada ${existing._count.orders} pesanan. ${status}`,
+    );
   }
 
   await prisma.category.delete({ where: { id } });

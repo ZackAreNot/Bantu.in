@@ -49,6 +49,7 @@ MENUNGGU_MITRA ──(assign cukup kuota)──► TERKONFIRMASI ──(cancel: 
 ### Aturan 1 — Batasi Perpindahan Status (State Machine Guard)
 - Tidak ada endpoint generik `PATCH /api/orders/:id { status }`.
 - Setiap aksi wajib memanggil `assertOrderTransition(currentStatus, targetStatus)` dari `backend/src/domain/lifecycle.ts`.
+- Penugasan mitra dilakukan oleh Admin. Mitra dapat mengambil lowongan untuk dirinya sendiri. Keputusan mediasi hanya bisa disimpan Admin yang telah masuk dan mengisi catatan mediasi.
 - Transisi di luar `ORDER_TRANSITIONS` (termasuk mencoba `complete` saat `SENGKETA` atau `check-in` saat `MENUNGGU_MITRA`) wajib mengembalikan **`409 Conflict`** dengan kode `INVALID_STATE_TRANSITION`.
 
 ### Aturan 2 — Periksa Batas Berdasarkan Data Tersimpan
@@ -56,6 +57,7 @@ Semua pengecekan membaca kondisi terbaru dari PostgreSQL **di dalam transaksi**:
 1. **Validasi Buat Pesanan (`createOrder`)**:
    - `Category` harus ada dan `isActive === true`.
    - `Customer` harus ada dan `isKycVerified === true` (jika tidak → `400 KYC_REQUIRED`).
+   - Tanggal mulai harus hari ini atau setelahnya menurut waktu Asia/Jakarta. Jika jadwal pesanan lama diubah, aturan yang sama berlaku pada tanggal baru.
    - `durationDays` wajib integer `1..7`; `workersNeeded` wajib integer `1..10`.
    - Hitung `escrowAmount` di server (abaikan nominal dari client).
    - Wajib `customer.walletBalance >= escrowAmount` (jika kurang → `400 INSUFFICIENT_BALANCE`, seluruh transaksi di-*rollback*).
@@ -70,6 +72,7 @@ Semua pengecekan membaca kondisi terbaru dari PostgreSQL **di dalam transaksi**:
 
 ### Aturan 3 — Cegah Tindakan Ganda atau Bertentangan
 1. **Anti Penugasan Ganda**: `@@unique([orderId, workerId])` pada `OrderAssignment` + pengecekan dalam transaksi mencegah 1 mitra ditugaskan 2 kali pada pesanan yang sama (`409 DUPLICATE_ASSIGNMENT`).
+   Transaksi penugasan dan pembatalan mengunci baris pesanan sebelum membaca penugasan aktif agar kuota dan ketersediaan mitra tetap konsisten saat aksi bersamaan.
 2. **Anti Aksi Berulang (*Double Complete / Double Cancel / Double Check-in*)**:
    - Di dalam `prisma.$transaction`, baca ulang `order` terbaru (atau gunakan *conditional update* `where: { id, status: expectedStatus }`).
    - Jika `updateMany` mengembalikan `count === 0` (karena status sudah berubah oleh request pertama), lempar `409 INVALID_STATE_TRANSITION` sehingga transaksi batal dan **upah mitra tidak pernah cair 2x** / **refund tidak pernah masuk 2x**.
@@ -114,9 +117,9 @@ Seluruh 7 aksi di bawah berjalan atomik — jika 1 langkah gagal, **seluruh peru
 | Operasi | Record yang Diubah dalam 1 `prisma.$transaction` | Log yang Dicatat |
 | --- | --- | --- |
 | `createOrder` | 1) Cek `Customer` & `Category`, 2) Kurangi `Customer.walletBalance`, 3) Buat `Order` (`MENUNGGU_MITRA`), 4) Tulis `ActivityLog` | `ORDER_CREATED` |
-| `assignWorker` | 1) Cek `Order`, kuota, `Worker`, & `WorkerCategory`, 2) Buat `OrderAssignment` (`ASSIGNED`), 3) Set `Worker.isAvailable = false`, 4) Jika jumlah penugasan `=== workersNeeded`, ubah `Order.status = TERKONFIRMASI`, 5) Tulis `ActivityLog` | `WORKER_ASSIGNED` (+ `ORDER_CONFIRMED` bila penuh) |
+| `assignWorker` | 1) Cek `Order`, kuota, `Worker`, & `WorkerCategory`, 2) Buat `OrderAssignment` (`ASSIGNED`), 3) Set `Worker.isAvailable = false`, 4) Jika jumlah penugasan `=== workersNeeded`, ubah `Order.status = TERKONFIRMASI`, 5) Tulis `ActivityLog` | `WORKER_ASSIGNED` (kuota belum penuh) atau `ORDER_CONFIRMED` (kuota penuh) |
 | `checkInOrder` | 1) Update kondisional `Order` (`TERKONFIRMASI` → `BERLANGSUNG`), 2) Update tiap `OrderAssignment` (`CHECKED_IN`, `checkedInAt`, `insuranceActive = true`, `insurancePolicyCode`), 3) Tulis `ActivityLog` | `WORK_CHECKED_IN` |
 | `completeOrder` | 1) Update kondisional `Order` (`BERLANGSUNG` → `SELESAI`), 2) Untuk tiap `OrderAssignment`: set `CHECKED_OUT`, `checkedOutAt`, `insuranceActive = false`, `payoutAmount`, tambah `Worker.walletBalance`, `completedJobsCount + 1`, set `Worker.isAvailable = true`, 3) Tulis `ActivityLog` | `ORDER_COMPLETED` |
-| `cancelOrder` | 1) Update kondisional `Order` (`MENUNGGU_MITRA` \| `TERKONFIRMASI` → `DIBATALKAN`), 2) Hitung kompensasi (0 jika `MENUNGGU_MITRA`, 20%/mitra jika `TERKONFIRMASI`), 3) Tambah `Customer.walletBalance` sebesar refund, 4) Tambah `Worker.walletBalance` (jika ada kompensasi), set `OrderAssignment = CANCELLED`, set `Worker.isAvailable = true`, 5) Tulis `ActivityLog` | `ORDER_CANCELLED` |
+| `cancelOrder` | 1) Update kondisional `Order` (`MENUNGGU_MITRA` \| `TERKONFIRMASI` → `DIBATALKAN`), 2) Hitung kompensasi (0 jika `MENUNGGU_MITRA`, 20%/mitra jika `TERKONFIRMASI`), 3) Tambah `Customer.walletBalance` sebesar refund, 4) Tambah `Worker.walletBalance` (jika ada kompensasi), set `OrderAssignment = CANCELLED` dengan `payoutAmount` = kompensasi per mitra (0 bila `MENUNGGU_MITRA`), set `Worker.isAvailable = true`, 5) Tulis `ActivityLog` | `ORDER_CANCELLED` |
 | `reportSos` | 1) Update kondisional `Order` (`BERLANGSUNG` → `SENGKETA`, simpan `disputeReason`), 2) Tulis `ActivityLog` | `SOS_REPORTED` |
 | `resolveDispute` | 1) Update kondisional `Order` (`SENGKETA` → `SELESAI` atau `DIBATALKAN`), 2) Eksekusi pencairan upah atau refund penuh + bebaskan mitra & tutup polis, 3) Tulis `ActivityLog` | `DISPUTE_RESOLVED` |

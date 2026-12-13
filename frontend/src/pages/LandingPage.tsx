@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   BriefcaseBusiness,
   Building2,
   Home,
@@ -13,65 +11,35 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
-  UserRound,
   Wallet,
   Wrench,
 } from "lucide-react";
 import type { CategoryDto } from "@bantuin/shared";
 import { categoriesApi } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
 import { formatRupiah } from "../lib/format";
 import { PublicLayout } from "../components/layout/PublicLayout";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 
-const SAFEGUARD_POINTS = [
+const steps = [
   {
     icon: Wallet,
-    title: "Dana aman di escrow",
-    description:
-      "Saldo pemesan ditahan otomatis saat pesanan dibuat dan cair ke dompet mitra setelah check-out terkonfirmasi.",
+    title: "Pesan dan tahan dana",
+    text: "Tentukan jenis pekerjaan, jumlah mitra, dan jadwal. Dana ditahan di escrow saat pesanan dibuat.",
   },
   {
     icon: ShieldCheck,
-    title: "Asuransi mikro aktif otomatis",
-    description:
-      "Polis kecelakaan kerja harian diterbitkan saat mitra check-in hingga pekerjaan dinyatakan selesai.",
+    title: "Mitra mulai bekerja",
+    text: "Setelah kuota terpenuhi, mitra melakukan check-in untuk mengaktifkan perlindungan kerja mikro.",
   },
   {
-    icon: AlertTriangle,
-    title: "Kompensasi & mediasi SOS",
-    description:
-      "Pembatalan sepihak setelah terkonfirmasi memberi kompensasi ongkos jalan 20%; laporan SOS menahan escrow.",
+    icon: BriefcaseBusiness,
+    title: "Selesai dan upah cair",
+    text: "Pemesan mengonfirmasi pekerjaan selesai. Upah masuk ke dompet masing-masing mitra.",
   },
 ] as const;
 
-const MECHANISMS = [
-  {
-    icon: Wallet,
-    title: "Pesan & tahan dana escrow",
-    description:
-      "Pilih kategori bertarif standar, durasi 1–7 hari, dan jumlah pekerja. Sistem mengecek KYC serta saldo lalu menahan dana dalam satu transaksi.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Cocokkan mitra & check-in",
-    description:
-      "Mitra terverifikasi sesuai keahlian ditugaskan hingga kuota penuh. Check-in langsung mengaktifkan polis asuransi kerja mikro.",
-  },
-  {
-    icon: BadgeCheck,
-    title: "Check-out & upah langsung cair",
-    description:
-      "Setelah konfirmasi selesai, upah berpindah otomatis ke dompet tiap mitra, status kembali tersedia, dan jejak tercatat di log aktivitas.",
-  },
-] as const;
-
-const ACTIVE_AREAS = [
-  "Sukolilo, Surabaya",
-  "Mulyorejo, Surabaya",
-  "Keputih, Surabaya",
-  "Gubeng, Surabaya",
-  "Rungkut, Surabaya",
-] as const;
+const areas = ["Sukolilo", "Mulyorejo", "Keputih", "Gubeng", "Rungkut"];
 
 function getCategoryIcon(slug: string) {
   if (slug.includes("art")) return Home;
@@ -84,402 +52,175 @@ function getCategoryIcon(slug: string) {
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const { user } = useAuth();
+  const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
 
-  const loadCategories = () => {
+  function loadCategories() {
     setLoading(true);
     setError(null);
-    categoriesApi
+    void categoriesApi
       .list(true)
-      .then((rows) => setCategories(rows))
-      .catch((err) => setError(err))
+      .then(setCategories)
+      .catch(setError)
       .finally(() => setLoading(false));
-  };
+  }
 
-  useEffect(() => {
-    loadCategories();
-  }, []);
+  useEffect(loadCategories, []);
 
-  const handleHeroSearch = (event: FormEvent<HTMLFormElement>) => {
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
-    if (searchQuery.trim()) params.set("search", searchQuery.trim());
-    if (selectedCategoryId) params.set("categoryId", selectedCategoryId);
-    const qs = params.toString();
-    navigate(qs ? `/orders?${qs}` : "/orders");
-  };
+    if (search.trim()) params.set("search", search.trim());
+    if (categoryId) params.set("categoryId", categoryId);
+    navigate(params.size ? `/explore?${params}` : "/explore");
+  }
 
   return (
     <PublicLayout>
-      {/* Joined Forest search panel + documentary photography hero */}
-      <section className="bg-[#edf2ee] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        <div className="mx-auto grid w-full max-w-[80rem] overflow-hidden rounded-[1.5rem] bg-[#176646] shadow-[0_28px_70px_-52px_rgb(27_81_45/0.75)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
-          <div className="flex flex-col justify-center px-5 py-8 text-white sm:px-8 sm:py-10 lg:px-10 xl:px-12">
-            <h1 className="max-w-[16ch] text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.03em] sm:text-5xl">
-              Tenaga harian lokal dengan tarif &amp; escrow jelas
+      <section className="mx-auto max-w-[80rem] px-4 pt-3 sm:px-6 lg:px-8">
+        <div className="grid overflow-hidden rounded-[24px] bg-[#176646] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
+          <div className="flex flex-col justify-center px-5 py-8 text-white sm:px-9 sm:py-12">
+            <h1 className="max-w-[13ch] text-balance text-[clamp(2.5rem,5vw,4rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+              Kerja harian, dekat rumah.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-white/80">
-              Hubungkan kebutuhan kerja singkat 1–7 hari dengan mitra terverifikasi, tarif
-              harian terstandarisasi, dan asuransi mikro otomatis.
+            <p className="mt-4 max-w-[34ch] text-base leading-7 text-white/90">
+              Cari pekerjaan lokal atau pesan tenaga terampil untuk 1–7 hari.
             </p>
 
             <form
-              onSubmit={handleHeroSearch}
+              onSubmit={handleSearch}
               role="search"
-              className="mt-7 grid gap-3 rounded-xl bg-white p-4 text-foreground shadow-[0_20px_48px_-36px_rgb(9_41_25/0.8)] xl:grid-cols-2"
+              className="mt-7 grid gap-2 rounded-xl bg-white p-3 text-foreground sm:grid-cols-[minmax(0,1fr)_minmax(0,0.84fr)]"
             >
-              <label className="grid gap-2" htmlFor="home-order-search">
-                <span className="text-sm font-semibold text-foreground">
-                  Cari tugas atau area
-                </span>
-                <span className="relative block">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="home-order-search"
-                    type="search"
-                    maxLength={120}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Misal: bazar, Sukolilo"
-                    className="h-12 w-full rounded-[10px] border border-input bg-white pl-10 pr-3 text-base text-foreground outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
-                  />
-                </span>
+              <label className="relative block">
+                <span className="sr-only">Pekerjaan atau area</span>
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <input
+                  type="search"
+                  maxLength={120}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Pekerjaan atau area"
+                  className="h-12 w-full rounded-[10px] border border-input bg-white pr-2 pl-9 text-base placeholder:text-muted-foreground"
+                />
               </label>
-
-              <label className="grid gap-2" htmlFor="home-category-search">
-                <span className="text-sm font-semibold text-foreground">
-                  Kategori pekerjaan
-                </span>
-                <span className="relative block">
-                  <BriefcaseBusiness
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <select
-                    id="home-category-search"
-                    value={selectedCategoryId}
-                    onChange={(e) => setSelectedCategoryId(e.target.value)}
-                    className="h-12 w-full rounded-[10px] border border-input bg-white pl-10 pr-8 text-base text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
-                  >
-                    <option value="">Semua kategori</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </span>
+              <label className="block">
+                <span className="sr-only">Kategori pekerjaan</span>
+                <select
+                  value={categoryId}
+                  onChange={(event) => setCategoryId(event.target.value)}
+                  className="h-12 w-full rounded-[10px] border border-input bg-white px-3 text-base"
+                >
+                  <option value="">Semua kategori</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
               </label>
-
-              <button
-                type="submit"
-                className="inline-flex h-12 items-center justify-center rounded-[10px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover xl:col-span-2"
-              >
-                Cari pesanan
+              <button type="submit" className="h-12 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:col-span-2">
+                Cari pekerjaan
               </button>
             </form>
 
-            <Link
-              to="/orders/new"
-              className="mt-4 inline-flex min-h-11 w-fit flex-wrap items-center gap-2 rounded-lg px-1 text-base font-semibold text-white transition-colors duration-150 hover:text-[#def4c6]"
-            >
-              Butuh bantuan cepat?
-              <span className="inline-flex items-center gap-1.5 text-[#def4c6]">
-                Buat pesanan 1–7 hari
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </span>
-            </Link>
+            {user?.role !== "WORKER" ? (
+              <Link to="/orders/new" className="mt-3 inline-flex min-h-11 w-fit items-center gap-2 rounded-lg px-1 font-semibold text-[#def4c6] hover:underline">
+                Buat pesanan
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
 
-          <div className="relative min-h-64 bg-[#1b512d] sm:min-h-80 lg:min-h-[34rem]">
+          <div className="relative min-h-52 sm:min-h-72 lg:min-h-[32rem]">
             <img
               src="/visuals/bantuin-local-work.jpg"
-              alt="Dua mitra kerja lokal bantu.in merapikan perlengkapan UMKM di pagi hari"
-              className="h-full w-full object-cover object-center"
+              alt="Dua pekerja menyiapkan paket di toko"
+              fetchPriority="high"
+              className="absolute inset-0 size-full object-cover object-center"
             />
           </div>
         </div>
       </section>
 
-      {/* Factual safeguards row */}
-      <section aria-label="Perlindungan transaksi bantu.in" className="bg-white">
-        <div className="mx-auto w-full max-w-[80rem] px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex max-w-5xl flex-col gap-3 md:flex-row md:items-start md:gap-8">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] md:w-[17rem] md:shrink-0">
-              Yang dijaga sejak awal
-            </h2>
-            <p className="max-w-2xl text-base leading-7 text-muted-foreground">
-              Setiap pesanan di bantu.in mengunci tarif harian, lingkup tugas, dan status
-              escrow di backend agar pencari jasa dan mitra sama-sama terlindungi.
-            </p>
-          </div>
-
-          <ul className="mt-7 grid gap-4 md:grid-cols-3">
-            {SAFEGUARD_POINTS.map((point) => {
-              const Icon = point.icon;
+      <section id="kategori" className="mx-auto max-w-[80rem] scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <h2 className="text-3xl font-semibold tracking-[-0.03em]">Kategori dan tarif harian</h2>
+        {error ? (
+          <div className="mt-5"><ErrorAlert error={error} onRetry={loadCategories} /></div>
+        ) : loading ? (
+          <p className="mt-5 rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground" role="status">Memuat kategori…</p>
+        ) : categories.length ? (
+          <ul className="mt-5 flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
+            {categories.map((category) => {
+              const Icon = getCategoryIcon(category.slug);
               return (
-                <li
-                  key={point.title}
-                  className="grid grid-cols-[2.5rem_1fr] items-start gap-3.5 rounded-xl bg-[#f2f6f2] p-4 sm:p-5"
-                >
-                  <span className="grid size-10 place-items-center rounded-lg bg-[#def4c6] text-[#1b512d]">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="font-semibold text-foreground">{point.title}</p>
-                    <p className="mt-1 text-base leading-6 text-muted-foreground">
-                      {point.description}
-                    </p>
-                  </div>
+                <li key={category.id} className="min-w-0 grow basis-full bg-white sm:basis-[calc(50%_-_0.5px)] lg:basis-[calc((100%_-_2px)/3)]">
+                  <Link to={`/explore?categoryId=${category.id}`} className="group flex h-full min-h-21 items-center gap-3 p-4 hover:bg-[#edf5ee] sm:p-5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-primary">
+                      <Icon className="size-[19px]" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{category.name}</span>
+                      <span className="block text-sm text-muted-foreground tabular">{formatRupiah(category.dailyRate)} per hari</span>
+                    </span>
+                    <ArrowRight className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                  </Link>
                 </li>
               );
             })}
           </ul>
+        ) : (
+          <p className="mt-5 rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground">Belum ada kategori pekerjaan.</p>
+        )}
+        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <MapPin className="size-4 text-primary" aria-hidden="true" />
+            Cari di Surabaya
+          </span>
+          {areas.map((area) => (
+            <Link key={area} to={`/explore?search=${encodeURIComponent(area)}`} className="inline-flex min-h-11 items-center rounded-[10px] border border-border bg-white px-3 text-sm text-muted-foreground hover:border-primary hover:text-primary">
+              {area}
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Live categories & standard daily rates from PostgreSQL */}
-      <section
-        id="kategori"
-        className="mx-auto w-full max-w-[80rem] scroll-mt-24 px-4 py-14 sm:px-6 lg:px-8 lg:py-16"
-      >
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold tracking-[-0.025em]">
-              Jelajahi kategori &amp; tarif standar
-            </h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">
-              Data kategori diambil langsung dari database backend lengkap dengan acuan
-              upah harian yang transparan.
+      <section id="cara-kerja" className="scroll-mt-24 border-y border-border bg-white">
+        <div className="mx-auto grid max-w-[80rem] gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-8 lg:py-14">
+          <div>
+            <h2 className="max-w-[18ch] text-3xl font-semibold tracking-[-0.03em]">Dari pesanan hingga upah cair</h2>
+            <p className="mt-3 max-w-md text-base leading-7 text-muted-foreground">
+              Mitra mendapat kompensasi 20% dari tarif harian jika pesanan yang sudah terkonfirmasi dibatalkan. Laporan SOS menahan dana sampai mediasi selesai.
             </p>
           </div>
-
-          <Link
-            to="/master"
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
-          >
-            Kelola master kategori
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="mt-8">
-          <div className="flex items-center gap-3">
-            <BriefcaseBusiness className="size-5 text-primary" aria-hidden="true" />
-            <h3 className="font-semibold">Kategori pekerjaan aktif</h3>
-          </div>
-
-          {error ? (
-            <div className="mt-5">
-              <ErrorAlert error={error} onRetry={loadCategories} />
-            </div>
-          ) : loading ? (
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="h-24 animate-pulse rounded-xl border border-[#d4ded6] bg-white p-4"
-                >
-                  <div className="h-4 w-3/4 rounded bg-muted" />
-                  <div className="mt-3 h-3.5 w-1/2 rounded bg-muted" />
+          <ol className="divide-y divide-border border-y border-border">
+            {steps.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4 py-4">
+                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-base leading-6 text-muted-foreground">{text}</p>
                 </div>
-              ))}
-            </div>
-          ) : categories.length > 0 ? (
-            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-              {categories.map((category) => {
-                const CategoryIcon = getCategoryIcon(category.slug);
-                return (
-                  <li key={category.id} className="min-w-0">
-                    <Link
-                      to={`/orders?categoryId=${category.id}`}
-                      className="flex h-full min-h-24 items-start gap-3.5 rounded-xl border border-[#d4ded6] bg-white p-4 text-left transition-[border-color,background-color] duration-150 hover:border-primary hover:bg-[#fbfdfb] active:bg-secondary/35 sm:p-5"
-                    >
-                      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#def4c6]/70 text-[#1b512d]">
-                        <CategoryIcon className="size-5 text-primary" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block break-words text-sm font-semibold leading-5 text-foreground sm:text-base sm:leading-6">
-                          {category.name}
-                        </span>
-                        <span className="mt-1 block text-xs font-semibold text-primary tabular">
-                          {formatRupiah(category.dailyRate)}/hari
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="mt-5 rounded-xl border border-dashed border-border bg-white p-6 text-sm text-muted-foreground">
-              Belum ada kategori aktif. Tambahkan kategori melalui halaman Master Data.
-            </p>
-          )}
-
-          {/* Active area tonal pill strip */}
-          <div className="mt-5 flex flex-col gap-5 rounded-xl bg-[#e5f1e8] p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-3">
-              <MapPin className="size-5 text-primary" aria-hidden="true" />
-              <h3 className="font-semibold">Wilayah layanan aktif</h3>
-            </div>
-            <ul className="flex flex-wrap gap-2.5 md:ml-auto">
-              {ACTIVE_AREAS.map((area) => (
-                <li key={area}>
-                  <Link
-                    to={`/orders?search=${encodeURIComponent(area.split(",")[0])}`}
-                    className="inline-flex min-h-11 items-center rounded-[10px] border border-transparent bg-white/85 px-4 text-sm font-semibold text-foreground transition-[border-color,background-color,color] duration-150 hover:border-primary hover:bg-white hover:text-primary"
-                  >
-                    {area}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* Joined 2-sided audience gateway */}
-      <section id="peran" className="scroll-mt-24 bg-[#e8f0e9]">
-        <div className="mx-auto w-full max-w-[80rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold tracking-[-0.025em]">
-              Masuk sesuai kebutuhanmu
-            </h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">
-              Satu ruang kerja operasional untuk mengelola pemesanan, penugasan multi-mitra,
-              check-in asuransi, dan pencairan upah.
-            </p>
-          </div>
-
-          <div className="mt-8 grid overflow-hidden rounded-xl bg-white lg:grid-cols-2">
-            <article className="flex flex-col items-start p-6 sm:p-8 lg:p-10">
-              <div className="flex items-center gap-3.5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#def4c6] text-[#1b512d]">
-                  <UserRound className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className="text-2xl font-semibold tracking-[-0.02em]">
-                  Untuk mitra pekerja
-                </h3>
-              </div>
-              <p className="mt-3.5 max-w-lg text-base leading-7 text-muted-foreground">
-                Lihat daftar pesanan terbuka sesuai keahlian, check-in dengan polis asuransi
-                mikro aktif, dan terima upah langsung ke dompet setelah selesai.
-              </p>
-              <Link
-                to="/orders"
-                className="mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
-              >
-                Lihat daftar pesanan
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </article>
-
-            <article className="flex flex-col items-start bg-[#1b512d] p-6 text-white sm:p-8 lg:p-10">
-              <div className="flex items-center gap-3.5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#73e2a7] text-[#1b512d]">
-                  <Building2 className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className="text-2xl font-semibold tracking-[-0.02em]">
-                  Untuk pencari jasa &amp; UMKM
-                </h3>
-              </div>
-              <p className="mt-3.5 max-w-lg text-base leading-7 text-white/75">
-                Pesan 1 hingga 10 pekerja selama 1–7 hari dengan rincian tugas terkunci,
-                kalkulasi escrow otomatis, dan pemantauan status real-time.
-              </p>
-              <Link
-                to="/orders/new"
-                className="mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-[#def4c6] px-5 text-sm font-semibold text-[#1b512d] transition-colors duration-150 hover:bg-[#cfe9b4]"
-              >
-                Buat pesanan sekarang
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Asymmetric 3-part mechanism section */}
-      <section id="cara-kerja" className="scroll-mt-24 bg-[#f6f8f6]">
-        <div className="mx-auto w-full max-w-[80rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold tracking-[-0.025em]">
-              Dari pesanan hingga upah cair
-            </h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">
-              Seluruh perpindahan status berjalan dalam transaksi PostgreSQL atomik dan
-              tercatat pada audit log.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.94fr)_minmax(0,0.94fr)]">
-            {MECHANISMS.map((item, index) => {
-              const Icon = item.icon;
-              return (
-                <article
-                  key={item.title}
-                  className={
-                    index === 0
-                      ? "flex flex-col justify-between rounded-xl bg-white p-6 shadow-[0_22px_55px_-46px_rgb(27_81_45/0.7)] sm:p-8"
-                      : index === 1
-                        ? "flex flex-col justify-between rounded-xl bg-[#dcecdf] p-6 sm:p-7"
-                        : "flex flex-col justify-between rounded-xl bg-[#def4c6] p-6 sm:p-7"
-                  }
-                >
-                  <div>
-                    <div className="flex items-center gap-3.5">
-                      <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-lg text-[#1b512d] ${
-                          index === 2 ? "bg-white/80" : "bg-[#def4c6]"
-                        }`}
-                      >
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <h3
-                        className={
-                          index === 0
-                            ? "text-xl font-semibold tracking-[-0.02em] text-foreground sm:text-2xl"
-                            : "text-lg font-semibold tracking-[-0.02em] text-foreground"
-                        }
-                      >
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="mt-3.5 max-w-lg text-base leading-7 text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              to="/dashboard"
-              className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-border bg-white px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary"
-            >
-              Buka dashboard monitoring
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/orders"
-              className="inline-flex h-12 items-center gap-2 rounded-[10px] px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
-            >
-              Jelajahi semua pesanan
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
+      {!user ? (
+        <section aria-label="Daftar bantu.in" className="mx-auto grid max-w-[80rem] gap-3 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:px-8">
+          <Link to="/register?role=WORKER" className="flex min-h-20 items-center gap-3 rounded-xl bg-[#e5f1e8] px-5 font-semibold text-[#1b512d] hover:bg-sidebar-accent">
+            <BriefcaseBusiness className="size-5" aria-hidden="true" />
+            Daftar jadi mitra
+            <ArrowRight className="ml-auto size-4" aria-hidden="true" />
+          </Link>
+          <Link to="/register?role=CUSTOMER" className="flex min-h-20 items-center gap-3 rounded-xl border border-border bg-white px-5 font-semibold text-[#1b512d] hover:border-primary">
+            <Building2 className="size-5" aria-hidden="true" />
+            Daftar pencari jasa
+            <ArrowRight className="ml-auto size-4" aria-hidden="true" />
+          </Link>
+        </section>
+      ) : null}
     </PublicLayout>
   );
 }

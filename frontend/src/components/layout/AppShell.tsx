@@ -1,172 +1,207 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowLeft,
+  BriefcaseBusiness,
   ClipboardList,
   Database,
   LayoutDashboard,
+  LogOut,
   Menu,
   PlusCircle,
-  ShieldCheck,
+  Search,
+  UserRound,
+  Wallet,
   X,
+  type LucideIcon,
 } from "lucide-react";
-import { healthApi } from "../../lib/api";
-import { DEMO_ROLE_OPTIONS, useDemoRole, type DemoRole } from "../../lib/role-context";
+import { USER_ROLE_LABELS, type UserRole } from "@bantuin/shared";
+import { useAuth } from "../../lib/auth-context";
+import { formatRupiah } from "../../lib/format";
 import { BantuinLogo } from "../brand/BantuinLogo";
 
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/orders", label: "Daftar pesanan", icon: ClipboardList, end: true },
-  { to: "/orders/new", label: "Buat pesanan", icon: PlusCircle, end: true },
-  { to: "/master", label: "Master data", icon: Database, end: false },
-];
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+}
+
+const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
+  CUSTOMER: [
+    { to: "/orders", label: "Pesanan saya", icon: ClipboardList, end: true },
+    { to: "/orders/new", label: "Buat pesanan", icon: PlusCircle, end: true },
+    { to: "/wallet", label: "Dompet", icon: Wallet },
+    { to: "/explore", label: "Cari pekerjaan", icon: Search },
+  ],
+  WORKER: [
+    { to: "/orders", label: "Tugas saya", icon: BriefcaseBusiness, end: true },
+    { to: "/explore", label: "Cari pekerjaan", icon: Search },
+    { to: "/profile", label: "Profil & dompet", icon: UserRound },
+  ],
+  ADMIN: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/orders", label: "Semua pesanan", icon: ClipboardList, end: true },
+    { to: "/orders?status=SENGKETA", label: "Mediasi SOS", icon: AlertTriangle },
+    { to: "/orders/new", label: "Buat pesanan", icon: PlusCircle, end: true },
+    { to: "/master", label: "Master data", icon: Database },
+    { to: "/explore", label: "Cari pekerjaan", icon: Search },
+  ],
+};
+
+function navClass(active: boolean) {
+  const tone = active
+    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+    : "text-sidebar-foreground hover:bg-muted hover:text-foreground";
+  return "flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-semibold transition-colors " + tone;
+}
 
 export function AppShell() {
-  const { role, setRole } = useDemoRole();
+  const { user, loading, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    healthApi
-      .check()
-      .then(() => {
-        if (active) setApiOnline(true);
-      })
-      .catch(() => {
-        if (active) setApiOnline(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  if (loading) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-background" role="status">
+        <span className="text-sm text-muted-foreground">Memuat akun…</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    const nextPath = `${location.pathname}${location.search}`;
+    return <Navigate to={`/login?next=${encodeURIComponent(nextPath)}`} replace />;
+  }
+
+  const wallet = user.customer ?? user.worker;
+  const isDisputeList =
+    user.role === "ADMIN" && location.pathname === "/orders" &&
+    new URLSearchParams(location.search).get("status") === "SENGKETA";
+
+  function handleLogout() {
+    logout();
+    navigate("/");
+  }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-[#10251b]/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40 lg:hidden"
+          aria-hidden="true"
           onClick={() => setMobileOpen(false)}
         />
       ) : null}
 
-      {/* Calm operational sidebar matching Rintara dashboard tokens */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-150 lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        id="workspace-menu"
+        className={`fixed inset-y-0 left-0 z-50 w-60 flex-col border-r border-sidebar-border bg-sidebar lg:flex ${mobileOpen ? "flex" : "hidden"}`}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setMobileOpen(false);
+        }}
       >
-        <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-5">
           <BantuinLogo />
           <button
             type="button"
             aria-label="Tutup menu"
             onClick={() => setMobileOpen(false)}
-            className="inline-flex size-10 items-center justify-center rounded-[10px] text-sidebar-foreground hover:bg-muted lg:hidden"
+            className="grid size-11 place-items-center rounded-[10px] text-sidebar-foreground hover:bg-muted lg:hidden"
           >
-            <X className="size-5" />
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
-        <nav aria-label="Menu ruang kerja" className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-semibold transition-colors duration-150 ${
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground hover:bg-muted hover:text-foreground"
-                }`
-              }
-            >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+        <nav aria-label="Menu ruang kerja" className="flex-1 space-y-1 overflow-y-auto p-3 pt-5">
+          {NAV_BY_ROLE[user.role].map(({ to, label, icon: Icon, end }) => {
+            const content = (
+              <>
+                <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                {label}
+              </>
+            );
+
+            return to.includes("?") ? (
+              <Link
+                key={to}
+                to={to}
+                aria-current={isDisputeList ? "page" : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={navClass(isDisputeList)}
+              >
+                {content}
+              </Link>
+            ) : (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                aria-current={to === "/orders" && isDisputeList ? false : "page"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) => navClass(isActive && !(to === "/orders" && isDisputeList))}
+              >
+                {content}
+              </NavLink>
+            );
+          })}
         </nav>
 
-        <div className="space-y-3 border-t border-sidebar-border p-3.5">
-          <div className="rounded-xl bg-[#f2f6f2] p-3.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#1b512d]">
-              <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              <span>Escrow &amp; polis mikro</span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Setiap mutasi status berjalan atomik dan tercatat pada log aktivitas.
-            </p>
-          </div>
-          <Link
-            to="/"
-            className="inline-flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Kembali ke beranda publik
+        <div className="border-t border-sidebar-border p-3">
+          <Link to="/" className={navClass(false)}>
+            <ArrowLeft className="size-[18px] shrink-0" aria-hidden="true" />
+            Beranda
           </Link>
         </div>
       </aside>
 
-      {/* Main operational area */}
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-white/95 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="lg:pl-60">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-end gap-3 border-b border-border bg-white px-4 sm:px-6">
+          <div className="mr-auto flex items-center gap-2 lg:hidden">
             <button
               type="button"
               aria-label="Buka menu"
+              aria-expanded={mobileOpen}
+              aria-controls="workspace-menu"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex size-11 items-center justify-center rounded-[10px] border border-border bg-white text-foreground hover:bg-muted lg:hidden"
+              className="grid size-11 place-items-center rounded-[10px] hover:bg-muted"
             >
-              <Menu className="size-5" />
+              <Menu className="size-5" aria-hidden="true" />
             </button>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
-                apiOnline === true
-                  ? "border-primary/25 bg-success-soft text-[#17462d]"
-                  : apiOnline === false
-                    ? "border-destructive/30 bg-[color-mix(in_srgb,var(--destructive)_9%,var(--card))] text-destructive"
-                    : "border-border bg-muted text-muted-foreground"
-              }`}
-            >
-              <span
-                className={`size-2 rounded-full ${
-                  apiOnline === true
-                    ? "bg-primary"
-                    : apiOnline === false
-                      ? "bg-destructive"
-                      : "bg-muted-foreground/60"
-                }`}
-              />
-              {apiOnline === true
-                ? "API & Neon terhubung"
-                : apiOnline === false
-                  ? "API offline"
-                  : "Memeriksa API..."}
-            </span>
+            <BantuinLogo />
           </div>
 
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="demo-role-select"
-              className="hidden text-xs font-semibold text-muted-foreground sm:inline"
+          {wallet ? (
+            <Link
+              to={user.role === "CUSTOMER" ? "/wallet" : "/profile"}
+              className="hidden h-11 items-center gap-2 rounded-[10px] bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground tabular hover:bg-secondary sm:inline-flex"
+              aria-label={`Saldo ${formatRupiah(wallet.walletBalance)}`}
             >
-              Peran demo:
-            </label>
-            <select
-              id="demo-role-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value as DemoRole)}
-              className="h-10 rounded-[10px] border border-input bg-white px-3 text-xs font-semibold text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
-            >
-              {DEMO_ROLE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              <Wallet className="size-4" aria-hidden="true" />
+              {formatRupiah(wallet.walletBalance)}
+            </Link>
+          ) : null}
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground" aria-hidden="true">
+              {user.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="hidden min-w-0 sm:block">
+              <p className="max-w-40 truncate text-sm font-semibold">{user.name}</p>
+              <p className="text-xs text-muted-foreground">{USER_ROLE_LABELS[user.role]}</p>
+            </div>
           </div>
+          <button
+            type="button"
+            aria-label="Keluar akun"
+            title="Keluar akun"
+            onClick={handleLogout}
+            className="grid size-11 shrink-0 place-items-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-destructive"
+          >
+            <LogOut className="size-[18px]" aria-hidden="true" />
+          </button>
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">

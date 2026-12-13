@@ -13,7 +13,7 @@ Final Project Mata Kuliah **Pemrograman Web (ET234305)** · Semester 3 · Depart
 | [AGENTS.md](./AGENTS.md) | Panduan arsitektur, aturan main AI/vibecoding, dan Definition of Done |
 | [docs/PRD.md](./docs/PRD.md) | Analisis masalah, target pengguna, ruang lingkup MVP, skenario uji, & pembagian kerja |
 | [docs/BUSINESS_RULES.md](./docs/BUSINESS_RULES.md) | State machine (6 status), 3 aturan bisnis backend, rumus escrow, & transaksi atomik |
-| [docs/ERD.md](./docs/ERD.md) | Diagram ERD (Mermaid), 7 tabel Prisma, relasi induk–detail & many-to-many |
+| [docs/ERD.md](./docs/ERD.md) | Diagram ERD (Mermaid), 8 tabel Prisma (`User`, master, transaksi, log), relasi induk–detail & M:N |
 | [docs/API.md](./docs/API.md) | Kontrak REST API Express (CRUD, search/filter/sort/pagination, aksi transaksional, dashboard) |
 | [DESIGN.md](./DESIGN.md) | Panduan visual, warna status, layout halaman, & state antarmuka |
 
@@ -36,6 +36,8 @@ Detail lengkap kolom dan constraint tersedia di [docs/ERD.md](./docs/ERD.md).
 
 ```mermaid
 erDiagram
+    User |o--o| Customer : "login sebagai pemesan"
+    User |o--o| Worker : "login sebagai mitra"
     Category ||--o{ WorkerCategory : "dimiliki oleh"
     Worker ||--o{ WorkerCategory : "memiliki keahlian"
     Category ||--o{ Order : "mengkategorikan"
@@ -61,14 +63,12 @@ erDiagram
 
 ## Cara Menjalankan Aplikasi (Localhost)
 
-> *(Diperbarui otomatis saat scaffolding kode aplikasi selesai)*
-
 1. **Install dependency di root monorepo:**
    ```bash
    npm install
    ```
 2. **Siapkan environment variable:**
-   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon) dan `DIRECT_URL` (direct Neon).
+   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon), `DIRECT_URL` (direct Neon), dan `AUTH_SECRET` dengan nilai acak minimal 32 karakter.
    - Salin `frontend/.env.example` menjadi `frontend/.env`.
 3. **Jalankan migrasi & seed database:**
    ```bash
@@ -80,11 +80,33 @@ erDiagram
    npm run dev
    ```
    - Backend API: `http://localhost:3001/api`
-   - Frontend App: `http://localhost:5173`
+   - Frontend App: `http://localhost:5175`
+   - Portal Pencarian Kerja Publik: `http://localhost:5175/explore`
+   - Halaman masuk `http://localhost:5175/login`
+
+---
+
+## Akun Percobaan
+
+Setelah menjalankan `npm run db:seed` pada database pengujian, masukkan email dan kata sandi berikut melalui halaman `/login`. Akun ini khusus untuk pengujian lokal. Akses admin production memakai akun operasional yang dikelola tim. Jalankan seed di database yang boleh dikosongkan karena prosesnya mengganti data yang sudah ada.
+
+| Peran | Email | Kata Sandi | Keterangan |
+| --- | --- | --- | --- |
+| Pencari Jasa | `rina@bantu.in` | `demo123` | Saldo Rp 2.500.000 · KYC Terverifikasi |
+| Pencari Jasa (UMKM) | `warung@bantu.in` | `demo123` | Saldo Rp 4.000.000 · Pemilik pesanan bazar |
+| Pencari Jasa (uji saldo kurang) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` |
+| Mitra Pekerja | `siti@bantu.in` | `demo123` | Tersedia · ART Harian & Kebersihan |
+| Mitra Pekerja | `joko@bantu.in` | `demo123` | Tersedia · Tenaga Angkut & Staf UMKM |
+| Mitra Pekerja | `agus@bantu.in` | `demo123` | Sedang bertugas · Siap uji Check-in |
+| Admin / Mediator | `admin@bantu.in` | `admin123` | Dashboard Monitoring, Mediasi SOS, & Master Data |
 
 ---
 
 ## Bukti Skenario Uji (Wajib Pengumpulan)
+
+Untuk uji mediasi, masuk sebagai Admin / Mediator, lalu buka **Mediasi SOS** di menu. Pilih keputusan dan isi catatan minimal lima karakter sebelum menyimpan. Pencari Jasa dan Mitra bisa melaporkan SOS pada pesanannya atau tugasnya, dan Admin memutuskan hasilnya.
+
+Untuk database yang sudah berisi data, terapkan migrasi dengan `npm run db:migrate:deploy`. Nomor lama yang tidak valid atau ganda dapat diperbarui dari **Master data** setelah nomor yang benar diketahui.
 
 1. **Alur Berhasil (End-to-End)**: Buat pesanan (saldo terpotong ke escrow) → Tugaskan mitra hingga `TERKONFIRMASI` → Check-in (polis mikro aktif, `BERLANGSUNG`) → Selesaikan (upah cair ke dompet mitra, mitra kembali tersedia, `SELESAI`) + `ActivityLog` tercatat di tiap tahap.
 2. **Positive & Negative Case**:
@@ -99,13 +121,13 @@ erDiagram
 
 | No | Nama | NRP | Peran & Kontribusi |
 | --- | --- | --- | --- |
-| 1 | *(Isi Nama Anggota 1)* | *(NRP)* | Analisis masalah, pemodelan (ERD/alur), UI/UX Design 5 halaman, data `seed.ts`, QA 3 skenario uji, & presentasi |
-| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | Database Neon + Prisma, seluruh Backend Express (state machine, transaksi atomik, CRUD, dashboard API), & pondasi Frontend (`AppShell`, Fetch API client, UI kit) |
-| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | Frontend Dashboard Monitoring (auto-refresh), Daftar Pesanan (search/filter/sort/pagination), & Form Buat Pesanan |
-| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | Frontend Detail Pesanan (`/orders/:id`, panel aksi transaksi & timeline `ActivityLog`) & Master Data CRUD (Kategori, Pemesan, Mitra M:N) |
+| 1 | Putri Permata Sabila | 5027251047 | Analisis masalah, pemodelan (ERD/alur/spesifikasi `docs/`), UI/UX Design 5 halaman, data `seed.ts`, QA 3 skenario uji, & presentasi |
+| 2 | Maulana Zaki Putra Zakaria | 5027251009 | Database Neon + Prisma, seluruh Backend Express (state machine, transaksi atomik, CRUD, dashboard API), deploy Vercel, & pondasi Frontend (`PublicLayout`, `LandingPage`, `AppShell`, Fetch API client, UI kit) |
+| 3 | Tafidah Hasna Mumtazah | 5027251025 | Frontend Dashboard Monitoring (agregasi global + auto-refresh 15 detik), Daftar Pesanan (search/filter/sort/pagination via URL), & Form Buat Pesanan + live kalkulator escrow |
+| 4 | Azita Zahwa Zahida Asmoro | 5027251058 | Frontend Detail Pesanan (`/orders/:id`, panel aksi transaksi & timeline `ActivityLog`) & Master Data CRUD (Kategori, Pemesan + top-up, Mitra M:N) |
 
 ---
 
 ## Tangkapan Layar Aplikasi
 
-*(Tambahkan screenshot Dashboard Monitoring, Daftar Pesanan, Formulir Pesanan, Detail Pesanan + ActivityLog, dan hasil pengujian positive/negative case di folder `docs/screenshots/` sebelum pengumpulan.)*
+*(Tambahkan screenshot Beranda Publik, Dashboard Monitoring, Daftar Pesanan, Formulir Pesanan, Detail Pesanan + ActivityLog, Master Data, dan hasil pengujian positive/negative case di folder `docs/screenshots/` sebelum pengumpulan.)*

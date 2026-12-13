@@ -12,7 +12,11 @@ export function ErrorAlert({ error, onRetry }: ErrorAlertProps) {
   const isApiError = error instanceof ApiClientError;
   const message =
     error instanceof Error ? error.message : "Terjadi kesalahan yang tidak diketahui.";
-  const fieldErrors = isApiError ? Object.entries(error.fieldErrors) : [];
+  const fieldErrors = isApiError
+    ? [...new Set(Object.values(error.fieldErrors).flat())].filter((detail) => detail !== message)
+    : [];
+
+  const showRetry = onRetry && (!isApiError || error.status === 0 || error.status >= 500);
 
   return (
     <div
@@ -23,22 +27,15 @@ export function ErrorAlert({ error, onRetry }: ErrorAlertProps) {
         <div className="flex items-start gap-2.5">
           <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold leading-5">
-              {isApiError ? `[${error.code}] ` : ""}
-              {message}
-            </p>
+            <p className="font-semibold leading-5">{message}</p>
             {fieldErrors.length > 0 ? (
               <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs leading-5">
-                {fieldErrors.map(([field, messages]) => (
-                  <li key={field}>
-                    <span className="font-semibold">{field}:</span> {messages.join(", ")}
-                  </li>
-                ))}
+                {fieldErrors.map((detail) => <li key={detail}>{detail}</li>)}
               </ul>
             ) : null}
           </div>
         </div>
-        {onRetry ? (
+        {showRetry ? (
           <button
             type="button"
             onClick={onRetry}

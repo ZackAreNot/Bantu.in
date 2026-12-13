@@ -39,6 +39,29 @@ enum ActorRole {
   SYSTEM
 }
 
+enum UserRole {
+  CUSTOMER
+  WORKER
+  ADMIN
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  customerId   String?   @unique
+  workerId     String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  worker       Worker?   @relation(fields: [workerId], references: [id], onDelete: SetNull)
+
+  @@map("users")
+}
+
 model Category {
   id                 String           @id @default(uuid())
   slug               String           @unique
@@ -61,6 +84,7 @@ model Customer {
   name          String
   type          CustomerType
   area          String
+  /// Penulisan nomor diatur oleh trigger dalam migrasi validate_profile_phones.
   phone         String
   isKycVerified Boolean      @default(true)
   walletBalance Int          @default(0) // Simulasi saldo Rupiah untuk escrow
@@ -68,6 +92,7 @@ model Customer {
   updatedAt     DateTime     @updatedAt
 
   orders        Order[]
+  user          User?
 
   @@map("customers")
 }
@@ -76,6 +101,7 @@ model Worker {
   id                 String            @id @default(uuid())
   name               String
   area               String
+  /// Penulisan nomor diatur oleh trigger dalam migrasi validate_profile_phones.
   phone              String
   isKycVerified      Boolean           @default(true)
   isAvailable        Boolean           @default(true)
@@ -86,6 +112,7 @@ model Worker {
 
   categories         WorkerCategory[]
   assignments        OrderAssignment[]
+  user               User?
 
   @@map("workers")
 }
