@@ -20,6 +20,7 @@ import { USER_ROLE_LABELS, type UserRole } from "@bantuin/shared";
 import { useAuth } from "../../lib/auth-context";
 import { formatRupiah } from "../../lib/format";
 import { BantuinLogo } from "../brand/BantuinLogo";
+import { BotanicalBackdrop } from "../brand/BotanicalBackdrop";
 
 interface NavItem {
   to: string;
@@ -87,7 +88,8 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="relative min-h-dvh overflow-x-clip bg-background text-foreground">
+      <BotanicalBackdrop variant="minimal" className="lg:left-60" />
       {mobileOpen ? (
         <div
           className="fixed inset-0 z-40 bg-foreground/40 lg:hidden"
@@ -204,7 +206,7 @@ export function AppShell() {
           </button>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
+        <main className="relative z-10 mx-auto max-w-6xl px-4 py-7 sm:px-6">
           <Outlet />
         </main>
       </div>
