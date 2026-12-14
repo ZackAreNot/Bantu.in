@@ -35,7 +35,7 @@ export function MasterPage() {
   }
 
   const tabs: { id: MasterTab; label: string; icon: typeof Layers }[] = [
-    { id: "categories", label: "Kategori & tarif", icon: Layers },
+    { id: "categories", label: "Kategori & asuransi", icon: Layers },
     { id: "customers", label: "Pemesan", icon: Users },
     { id: "workers", label: "Mitra & keahlian", icon: Wrench },
   ];

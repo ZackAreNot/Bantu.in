@@ -17,7 +17,6 @@ import {
 import type { CategoryDto } from "@bantuin/shared";
 import { categoriesApi } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
-import { formatRupiah } from "../lib/format";
 import { PublicLayout } from "../components/layout/PublicLayout";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 
@@ -144,7 +143,7 @@ export function LandingPage() {
       </section>
 
       <section id="kategori" className="mx-auto max-w-[80rem] scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <h2 className="text-3xl font-semibold tracking-[-0.03em]">Kategori dan tarif harian</h2>
+        <h2 className="text-3xl font-semibold tracking-[-0.03em]">Kategori pekerjaan</h2>
         {error ? (
           <div className="mt-5"><ErrorAlert error={error} onRetry={loadCategories} /></div>
         ) : loading ? (
@@ -161,7 +160,7 @@ export function LandingPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{category.name}</span>
-                      <span className="block text-sm text-muted-foreground tabular">{formatRupiah(category.dailyRate)} per hari</span>
+                      <span className="line-clamp-1 block text-sm text-muted-foreground">{category.description}</span>
                     </span>
                     <ArrowRight className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </Link>

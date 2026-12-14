@@ -37,7 +37,6 @@ erDiagram
         string slug UK
         string name
         string description
-        int dailyRate
         int insuranceFeePerDay
         boolean isActive
         datetime createdAt
@@ -177,7 +176,7 @@ datasource db {
 
 ### Strategi Seed Awal (`backend/prisma/seed.ts`)
 Seed harus **deterministik** dan **idempoten** (aman dijalankan ulang) dengan minimal:
-- **5 Kategori** standar (ART Harian, Tukang Perbaikan Ringan, Tenaga Angkut Pindahan, Petugas Kebersihan, Staf Operasional UMKM) lengkap dengan `dailyRate` & `insuranceFeePerDay`.
+- **5 Kategori** standar (ART Harian, Tukang Perbaikan Ringan, Tenaga Angkut Pindahan, Petugas Kebersihan, Staf Operasional UMKM) lengkap dengan `insuranceFeePerDay` (upah harian ditentukan langsung oleh pemesan pada tiap pesanan).
 - **5 Pemesan** (campuran `INDIVIDUAL` & `UMKM`, termasuk **1 pemesan bersaldo rendah** untuk langsung menguji *negative case* saldo tidak cukup, dan **1 pemesan belum KYC** untuk uji validasi KYC).
 - **8 Mitra Pekerja** dengan kombinasi multi-keahlian di `WorkerCategory` (termasuk mitra tersedia & mitra sedang bertugas).
 - **14 Pesanan** tersebar di seluruh 6 status (`MENUNGGU_MITRA`, `TERKONFIRMASI`, `BERLANGSUNG`, `SELESAI`, `SENGKETA`, `DIBATALKAN`) lengkap dengan `OrderAssignment` dan `ActivityLog` — sehingga halaman `/orders` otomatis memiliki minimal **3 halaman pagination** (`limit=5`) untuk pengujian akurasi Dashboard Monitoring.

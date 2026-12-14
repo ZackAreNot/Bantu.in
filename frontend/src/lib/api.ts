@@ -161,7 +161,6 @@ export const categoriesApi = {
     name: string;
     slug?: string;
     description: string;
-    dailyRate: number;
     insuranceFeePerDay: number;
     isActive?: boolean;
   }) {
@@ -177,7 +176,6 @@ export const categoriesApi = {
       name: string;
       slug: string;
       description: string;
-      dailyRate: number;
       insuranceFeePerDay: number;
       isActive: boolean;
     }>,
@@ -336,6 +334,7 @@ export const ordersApi = {
     taskScope: string;
     locationArea: string;
     workDate: string;
+    dailyRate: number;
     durationDays: number;
     workersNeeded: number;
     actorRole?: ActorRole;

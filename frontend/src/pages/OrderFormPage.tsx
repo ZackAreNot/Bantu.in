@@ -9,6 +9,8 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  MAX_ORDER_DAILY_RATE,
+  MIN_ORDER_DAILY_RATE,
   calculateOrderPricing,
   getJakartaDate,
   type CategoryDto,
@@ -23,6 +25,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { CardSkeleton } from "../components/ui/LoadingSkeleton";
 
 const DURATION_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
+const DAILY_RATE_PRESETS = [50000, 100000, 150000, 200000] as const;
 
 const SCOPE_TEMPLATES = [
   "Jam kerja pukul 08.00–16.00 WIB dengan istirahat siang.",
@@ -47,6 +50,7 @@ export function OrderFormPage() {
   const [title, setTitle] = useState("");
   const [locationArea, setLocationArea] = useState(user?.customer?.area ?? "");
   const [workDate, setWorkDate] = useState(() => getJakartaDate(new Date(Date.now() + 86_400_000)));
+  const [dailyRateInput, setDailyRateInput] = useState("150000");
   const [durationDays, setDurationDays] = useState(1);
   const [workersNeeded, setWorkersNeeded] = useState(1);
   const [taskScope, setTaskScope] = useState("");
@@ -96,15 +100,21 @@ export function OrderFormPage() {
     [categories, categoryId],
   );
 
+  const parsedDailyRate = useMemo(() => {
+    const num = Number(dailyRateInput);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.round(num);
+  }, [dailyRateInput]);
+
   const pricing = useMemo(() => {
-    if (!selectedCategory) return null;
+    if (!selectedCategory || parsedDailyRate <= 0) return null;
     return calculateOrderPricing({
-      dailyRate: selectedCategory.dailyRate,
+      dailyRate: parsedDailyRate,
       insuranceFeePerDay: selectedCategory.insuranceFeePerDay,
       durationDays,
       workersNeeded,
     });
-  }, [selectedCategory, durationDays, workersNeeded]);
+  }, [selectedCategory, parsedDailyRate, durationDays, workersNeeded]);
 
   const remainingBalance =
     selectedCustomer && pricing
@@ -123,6 +133,7 @@ export function OrderFormPage() {
         taskScope: taskScope.trim(),
         locationArea: locationArea.trim(),
         workDate,
+        dailyRate: parsedDailyRate,
         durationDays,
         workersNeeded,
         actorRole: user?.role ?? "CUSTOMER",
@@ -237,7 +248,7 @@ export function OrderFormPage() {
                 >
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.name} ({formatRupiah(cat.dailyRate)}/hari)
+                      {cat.name}
                     </option>
                   ))}
                 </select>
@@ -300,6 +311,58 @@ export function OrderFormPage() {
                   className="h-11 w-full rounded-[10px] border border-input bg-white px-3.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
                 />
               </div>
+            </div>
+
+            {/* Upah Harian Bebas (Ditentukan Pemesan) */}
+            <div className="space-y-2 rounded-xl border border-border bg-[#f6f9f6] p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <label
+                  htmlFor="order-daily-rate"
+                  className="block text-sm font-semibold text-foreground"
+                >
+                  Upah harian per mitra (Rp)
+                </label>
+                <span className="text-xs text-muted-foreground tabular">
+                  Minimal {formatRupiah(MIN_ORDER_DAILY_RATE)}/hari
+                </span>
+              </div>
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+                  Rp
+                </span>
+                <input
+                  id="order-daily-rate"
+                  type="number"
+                  required
+                  min={MIN_ORDER_DAILY_RATE}
+                  max={MAX_ORDER_DAILY_RATE}
+                  step={5000}
+                  value={dailyRateInput}
+                  onChange={(e) => setDailyRateInput(e.target.value)}
+                  placeholder="150000"
+                  className="h-11 w-full rounded-[10px] border border-input bg-white pr-3.5 pl-10 text-sm font-semibold text-foreground tabular outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DAILY_RATE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setDailyRateInput(String(preset))}
+                    className={`h-9 rounded-lg border px-2.5 text-xs font-semibold tabular transition-colors ${
+                      parsedDailyRate === preset
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-white text-foreground hover:border-primary hover:text-primary"
+                    }`}
+                  >
+                    {formatRupiah(preset)}/hr
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Tentukan sendiri upah bersih harian yang diterima setiap mitra (premi asuransi mikro
+                ditanggung terpisah di luar upah ini).
+              </p>
             </div>
 
             {/* Durasi 1-7 Hari & Jumlah Pekerja */}
@@ -433,9 +496,9 @@ export function OrderFormPage() {
               {selectedCategory && pricing ? (
                 <div className="space-y-2.5 rounded-xl bg-[#f2f6f2] p-4 text-sm tabular">
                   <div className="flex justify-between text-muted-foreground">
-                    <span>Tarif harian standar</span>
+                    <span>Upah harian ditawarkan</span>
                     <span className="font-semibold text-foreground">
-                      {formatRupiah(selectedCategory.dailyRate)}
+                      {formatRupiah(parsedDailyRate)}
                     </span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">

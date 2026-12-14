@@ -19,7 +19,7 @@ const ORDER_DETAIL_INCLUDE = {
     select: { id: true, name: true, type: true, area: true },
   },
   category: {
-    select: { id: true, name: true, dailyRate: true },
+    select: { id: true, name: true },
   },
   assignments: {
     orderBy: { createdAt: "asc" as const },
@@ -83,7 +83,6 @@ export function mapOrderToDetailDto(order: OrderWithRelations): OrderDetailDto {
     category: {
       id: order.category.id,
       name: order.category.name,
-      dailyRate: order.category.dailyRate,
     },
     assignments: order.assignments.map((assignment) => ({
       id: assignment.id,
@@ -158,6 +157,7 @@ export interface CreateOrderInput {
   taskScope: string;
   locationArea: string;
   workDate: Date;
+  dailyRate: number;
   durationDays: number;
   workersNeeded: number;
   actorRole: ActorRole;
@@ -203,7 +203,7 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
     }
 
     const pricing = calculateOrderPricing({
-      dailyRate: category.dailyRate,
+      dailyRate: input.dailyRate,
       insuranceFeePerDay: category.insuranceFeePerDay,
       durationDays: input.durationDays,
       workersNeeded: input.workersNeeded,
@@ -241,7 +241,7 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
         workDate: input.workDate,
         durationDays: input.durationDays,
         workersNeeded: input.workersNeeded,
-        dailyRateSnapshot: category.dailyRate,
+        dailyRateSnapshot: input.dailyRate,
         insuranceFeeSnapshot: category.insuranceFeePerDay,
         wageSubtotal: pricing.wageSubtotal,
         insuranceTotal: pricing.insuranceTotal,

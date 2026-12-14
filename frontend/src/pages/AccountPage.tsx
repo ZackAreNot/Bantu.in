@@ -348,8 +348,8 @@ export function AccountPage() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{cat.name}</span>
-                      <span className="block text-xs font-normal text-muted-foreground tabular">
-                        {formatRupiah(cat.dailyRate)}/hari
+                      <span className="line-clamp-1 block text-xs font-normal text-muted-foreground">
+                        {cat.description}
                       </span>
                     </span>
                     <span
