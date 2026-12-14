@@ -6,54 +6,40 @@ interface BantuinLogoProps {
 }
 
 /**
- * Geometric direct-stroke 'B' mark paired with the bantu.in wordmark.
- * Mirrors Rintara's brand identity discipline: Forest on light, Mint + white on Deep Forest.
+ * Logo resmi bantu.in dari desain Figma (ikon salaman 'B' + wordmark bantu.in).
+ * - tone="default": hijau hutan asli untuk latar terang (navbar, sidebar, halaman auth).
+ * - tone="inverse": putih & mint terang untuk latar gelap (footer Deep Pine #143d24).
  */
 export function BantuinLogo({ tone = "default", className = "" }: BantuinLogoProps) {
   const isInverse = tone === "inverse";
-  const primaryStroke = isInverse ? "#73E2A7" : "#1C7C54";
-  const accentFill = isInverse ? "#DEF4C6" : "#1B512D";
+  const markSrc = isInverse ? "/brand/bantuin-mark-inverse.svg" : "/brand/bantuin-mark.svg";
+  const wordmarkSrc = isInverse
+    ? "/brand/bantuin-wordmark-inverse.svg"
+    : "/brand/bantuin-wordmark.svg";
 
   return (
     <Link
       to="/"
       aria-label="bantu.in, kembali ke beranda"
-      className={`group/logo inline-flex min-h-11 items-center gap-2.5 font-semibold tracking-tight outline-none ${className}`}
+      className={`group/logo inline-flex min-h-11 items-center gap-2.5 outline-none ${className}`}
     >
-      <span className="grid size-9 shrink-0 place-items-center">
-        <svg
-          viewBox="0 0 36 40"
-          fill="none"
-          aria-hidden="true"
-          className="h-8 w-auto transition-transform duration-150 group-hover/logo:scale-[1.03]"
-        >
-          {/* Vertical spine */}
-          <rect x="4" y="4" width="7.5" height="32" rx="3.75" fill={accentFill} />
-          {/* Upper geometric loop */}
-          <path
-            d="M11.5 7.75H20.5C24.366 7.75 27.5 10.6601 27.5 14.25C27.5 17.8399 24.366 20.75 20.5 20.75H11.5"
-            stroke={primaryStroke}
-            strokeWidth="7.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {/* Lower wider geometric loop */}
-          <path
-            d="M11.5 19.75H22.25C26.5302 19.75 30 22.884 30 26.75C30 30.616 26.5302 33.75 22.25 33.75H11.5"
-            stroke={primaryStroke}
-            strokeWidth="7.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-      <span
-        className={`text-xl font-bold tracking-[-0.025em] ${
-          isInverse ? "text-white" : "text-[#1B512D]"
-        }`}
-      >
-        bantu.in
-      </span>
+      <img
+        src={markSrc}
+        alt=""
+        aria-hidden="true"
+        width={619}
+        height={710}
+        decoding="async"
+        className="h-9 w-auto shrink-0 transition-transform duration-150 group-hover/logo:scale-[1.03] motion-reduce:transition-none"
+      />
+      <img
+        src={wordmarkSrc}
+        alt="bantu.in — Portal Kerja Informal"
+        width={1389}
+        height={434}
+        decoding="async"
+        className="h-8 w-auto shrink-0"
+      />
     </Link>
   );
 }
