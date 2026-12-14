@@ -63,42 +63,79 @@ erDiagram
 
 ## Cara Menjalankan Aplikasi (Localhost)
 
+### 1. Setup Awal (Sekali di Laptop Baru)
 1. **Install dependency di root monorepo:**
    ```bash
    npm install
    ```
 2. **Siapkan environment variable:**
-   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon), `DIRECT_URL` (direct Neon), dan `AUTH_SECRET` dengan nilai acak minimal 32 karakter.
-   - Salin `frontend/.env.example` menjadi `frontend/.env`.
-3. **Jalankan migrasi & seed database:**
+   - Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` (pooled Neon), `DIRECT_URL` (direct Neon), `FRONTEND_ORIGIN=http://localhost:5175,http://localhost:5173`, dan `AUTH_SECRET` dengan nilai acak minimal 32 karakter.
+   - Salin `frontend/.env.example` menjadi `frontend/.env` (`VITE_API_BASE_URL=http://localhost:3001/api`).
+3. **Generate Prisma Client & terapkan migrasi database:**
    ```bash
-   npm run db:migrate
-   npm run db:seed
+   npm run db:generate
+   npm run db:migrate:deploy
    ```
-4. **Jalankan backend & frontend bersamaan:**
-   ```bash
-   npm run dev
-   ```
-   - Backend API: `http://localhost:3001/api`
-   - Frontend App: `http://localhost:5175`
-   - Portal Pencarian Kerja Publik: `http://localhost:5175/explore`
-   - Halaman masuk `http://localhost:5175/login`
+   *(Gunakan `npm run db:migrate` bila ingin membuat migrasi baru saat development.)*
+
+### 2. Reset Data Demo (Sebelum Presentasi / Pengujian)
+Jalankan seed pada database pengujian agar 5 kategori, 5 pemesan, 8 mitra (M:N), 14 pesanan lintas 6 status, dan 14 akun login kembali ke kondisi awal yang rapi *(proses seed akan mengganti data uji yang ada)*:
+```bash
+npm run db:seed
+```
+
+### 3. Menjalankan Backend & Frontend
+
+- **Opsi A — 1 Terminal Sekaligus (Direkomendasikan):**
+  Menjalankan `@bantuin/shared` (watch), Backend Express (`:3001`), dan Frontend Vite (`:5175`) bersamaan:
+  ```bash
+  npm run dev
+  ```
+
+- **Opsi B — 2 Terminal Terpisah (Pantau Log Backend & Frontend Secara Terpisah):**
+  - Terminal 1 (Backend Express — port `3001`):
+    ```bash
+    npm run dev:backend
+    ```
+  - Terminal 2 (Frontend Vite — port `5175`):
+    ```bash
+    npm run dev:frontend
+    ```
+
+- **Opsional — Buka Prisma Studio (Inspeksi Tabel Neon Saat Tanya-Jawab):**
+  ```bash
+  npm run db:studio
+  ```
+
+### 4. Daftar URL Lokal
+- **Beranda Publik:** `http://localhost:5175/`
+- **Portal Pencarian Kerja Publik:** `http://localhost:5175/explore`
+- **Halaman Masuk:** `http://localhost:5175/login`
+- **Halaman Daftar:** `http://localhost:5175/register`
+- **Health Check Backend + Neon:** `http://localhost:3001/api/health` *(harus mengembalikan `"status": "ok", "database": "connected"`)*
 
 ---
 
-## Akun Percobaan
+## Akun Demo & Pengujian (Hasil `npm run db:seed`)
 
-Setelah menjalankan `npm run db:seed` pada database pengujian, masukkan email dan kata sandi berikut melalui halaman `/login`. Akun ini khusus untuk pengujian lokal. Akses admin production memakai akun operasional yang dikelola tim. Jalankan seed di database yang boleh dikosongkan karena prosesnya mengganti data yang sudah ada.
+Masukkan email dan kata sandi berikut pada halaman `http://localhost:5175/login`. Akun ini khusus untuk pengujian & demo lokal; jalankan `npm run db:seed` hanya pada database pengujian karena prosesnya mengosongkan dan mengisi ulang data.
 
-| Peran | Email | Kata Sandi | Keterangan |
-| --- | --- | --- | --- |
-| Pencari Jasa | `rina@bantu.in` | `demo123` | Saldo Rp 2.500.000 · KYC Terverifikasi |
-| Pencari Jasa (UMKM) | `warung@bantu.in` | `demo123` | Saldo Rp 4.000.000 · Pemilik pesanan bazar |
-| Pencari Jasa (uji saldo kurang) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` |
-| Mitra Pekerja | `siti@bantu.in` | `demo123` | Tersedia · ART Harian & Kebersihan |
-| Mitra Pekerja | `joko@bantu.in` | `demo123` | Tersedia · Tenaga Angkut & Staf UMKM |
-| Mitra Pekerja | `agus@bantu.in` | `demo123` | Sedang bertugas · Siap uji Check-in |
-| Admin / Mediator | `admin@bantu.in` | `admin123` | Dashboard Monitoring, Mediasi SOS, & Master Data |
+| Peran | Nama Akun | Email | Kata Sandi | Keterangan |
+| --- | --- | --- | --- | --- |
+| Pencari Jasa (Individu) | Keluarga Ibu Rina | `rina@bantu.in` | `demo123` | Saldo Rp 2.500.000 · KYC Terverifikasi |
+| Pencari Jasa (UMKM) | Warung Makan Bu Tini | `warung@bantu.in` | `demo123` | Saldo Rp 4.000.000 · Pemilik pesanan bazar |
+| Pencari Jasa (UMKM) | Kopi Seduh Ruko ITS | `kopi@bantu.in` | `demo123` | Saldo Rp 3.200.000 · KYC Terverifikasi |
+| Pencari Jasa *(Negative Test)* | Bapak Dedi (Saldo Minim) | `dedi@bantu.in` | `demo123` | Saldo Rp 80.000 · Uji `INSUFFICIENT_BALANCE` (400 + rollback) |
+| Pencari Jasa *(Negative Test)* | Toko Baru (Belum KYC) | `tokobaru@bantu.in` | `demo123` | Belum KYC · Uji `KYC_REQUIRED` (400 + rollback) |
+| Mitra Pekerja | Siti Aminah | `siti@bantu.in` | `demo123` | Tersedia · Keahlian: ART Harian, Petugas Kebersihan |
+| Mitra Pekerja | Joko Prasetyo | `joko@bantu.in` | `demo123` | Tersedia · Keahlian: Tenaga Angkut, Staf UMKM |
+| Mitra Pekerja | Hendra Wijaya | `hendra@bantu.in` | `demo123` | Tersedia · Keahlian: Tukang, Tenaga Angkut, Kebersihan |
+| Mitra Pekerja | Sri Ningsih | `ningsih@bantu.in` | `demo123` | Tersedia · Keahlian: ART Harian, Staf UMKM |
+| Mitra Pekerja | Agus Santoso | `agus@bantu.in` | `demo123` | Sedang bertugas (`TERKONFIRMASI`) · Siap uji Check-in |
+| Mitra Pekerja | Dewi Lestari | `dewi@bantu.in` | `demo123` | Sedang bertugas (`BERLANGSUNG`) · Polis asuransi aktif |
+| Mitra Pekerja | Fajar Ramadhan | `fajar@bantu.in` | `demo123` | Sedang dalam pesanan `SENGKETA` (SOS) |
+| Mitra Pekerja *(Negative Test)* | Rizal (Belum KYC) | `rizal@bantu.in` | `demo123` | Belum KYC · Uji penolakan `KYC_REQUIRED` saat ambil tugas |
+| Admin / Mediator | Admin Operasional bantu.in | `admin@bantu.in` | `admin123` | Dashboard Monitoring, Mediasi SOS, & Master Data |
 
 ---
 
