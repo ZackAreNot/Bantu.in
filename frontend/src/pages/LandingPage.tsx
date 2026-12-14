@@ -186,7 +186,7 @@ export function LandingPage() {
       </section>
 
       <section id="cara-kerja" className="scroll-mt-24 border-y border-border bg-white">
-        <div className="mx-auto grid max-w-[80rem] gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-[80rem] gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16 lg:px-8 lg:py-14">
           <div>
             <h2 className="max-w-[18ch] text-3xl font-semibold tracking-[-0.03em]">Dari pesanan hingga upah cair</h2>
             <p className="mt-3 max-w-md text-base leading-7 text-muted-foreground">
@@ -195,8 +195,8 @@ export function LandingPage() {
           </div>
           <ol className="divide-y divide-border border-y border-border">
             {steps.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4 py-4">
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <li key={title} className="flex items-center gap-4 py-4">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
                 <div>
                   <h3 className="font-semibold">{title}</h3>
                   <p className="mt-1 text-base leading-6 text-muted-foreground">{text}</p>
