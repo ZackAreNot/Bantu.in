@@ -43,6 +43,10 @@ const registerSchema = z
     }
   });
 
+const updateMeSchema = z.object({
+  name: z.string().trim().min(2, "Nama lengkap minimal 2 karakter.").max(100),
+});
+
 export async function loginHandler(req: Request, res: Response) {
   const body = parseWithSchema(loginSchema, req.body);
 
@@ -163,4 +167,40 @@ export async function meHandler(req: Request, res: Response) {
     throw unauthorized();
   }
   return sendSuccess(res, req.authUser);
+}
+
+export async function updateMeHandler(req: Request, res: Response) {
+  if (!req.authUser) {
+    throw unauthorized();
+  }
+  const authUser = req.authUser;
+  const body = parseWithSchema(updateMeSchema, req.body);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: authUser.id },
+      data: { name: body.name },
+    });
+
+    if (authUser.customerId) {
+      await tx.customer.update({
+        where: { id: authUser.customerId },
+        data: { name: body.name },
+      });
+    }
+
+    if (authUser.workerId) {
+      await tx.worker.update({
+        where: { id: authUser.workerId },
+        data: { name: body.name },
+      });
+    }
+
+    return tx.user.findUniqueOrThrow({
+      where: { id: authUser.id },
+      include: AUTH_USER_INCLUDE,
+    });
+  });
+
+  return sendSuccess(res, serializeAuthUser(updated));
 }

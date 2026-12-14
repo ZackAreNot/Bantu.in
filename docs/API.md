@@ -73,6 +73,7 @@
 - `POST /api/auth/login` → masuk dengan `{ email, password }`, mengembalikan `{ token, user }`.
 - `POST /api/auth/register` → registrasi `CUSTOMER` atau `WORKER` (`name`, `email`, `password`, `area`, `phone`, `customerType` / `categoryIds`), membuat `User` + profil terkait dalam 1 `prisma.$transaction`, mengembalikan `{ token, user }`.
 - `GET /api/auth/me` *(Bearer token wajib)* → mengambil profil akun terkini (termasuk saldo dompet, status KYC, ketersediaan, & keahlian M:N).
+- `PUT /api/auth/me` *(Bearer token wajib)* → memperbarui nama profil akun aktif (serta menyinkronkan nama profil `Customer`/`Worker` terkait dalam 1 transaksi).
 
 ---
 

@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { getWorkspaceEntryPath, useAuth } from "../../lib/auth-context";
 import { BantuinLogo } from "../brand/BantuinLogo";
 import { BotanicalBackdrop } from "../brand/BotanicalBackdrop";
+import { UserAccountMenu } from "./UserAccountMenu";
 
 const sectionLinks = [
   { href: "/#kategori", label: "Kategori" },
@@ -74,15 +75,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 <Link to={workspaceHref} className={primaryLinkClass + " hidden sm:inline-flex"}>
                   {workspaceLabel}
                 </Link>
-                <button
-                  type="button"
-                  aria-label="Keluar akun"
-                  title="Keluar akun"
-                  onClick={handleLogout}
-                  className="hidden size-11 place-items-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-destructive sm:grid"
-                >
-                  <LogOut className="size-[18px]" aria-hidden="true" />
-                </button>
+                <div className="hidden sm:block">
+                  <UserAccountMenu compact />
+                </div>
               </>
             ) : (
               <>
@@ -118,6 +113,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <>
               <Link to={workspaceHref} onClick={() => setMobileOpen(false)} className={navLinkClass}>
                 {workspaceLabel}
+              </Link>
+              <Link to="/profile" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                Profil saya
               </Link>
               <button type="button" onClick={handleLogout} className={navLinkClass}>
                 Keluar akun

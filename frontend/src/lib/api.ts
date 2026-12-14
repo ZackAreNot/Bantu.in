@@ -149,6 +149,13 @@ export const authApi = {
     const res = await requestJson<ApiSuccessResponse<AuthUserDto>>("/auth/me");
     return res.data;
   },
+  async updateMe(payload: { name: string }) {
+    const res = await requestJson<ApiSuccessResponse<AuthUserDto>>("/auth/me", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
 };
 
 export const categoriesApi = {

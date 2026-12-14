@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,7 +7,6 @@ import {
   ClipboardList,
   Database,
   LayoutDashboard,
-  LogOut,
   Menu,
   PlusCircle,
   Search,
@@ -16,11 +15,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { USER_ROLE_LABELS, type UserRole } from "@bantuin/shared";
+import { type UserRole } from "@bantuin/shared";
 import { useAuth } from "../../lib/auth-context";
 import { formatRupiah } from "../../lib/format";
 import { BantuinLogo } from "../brand/BantuinLogo";
 import { BotanicalBackdrop } from "../brand/BotanicalBackdrop";
+import { UserAccountMenu } from "./UserAccountMenu";
 
 interface NavItem {
   to: string;
@@ -59,9 +59,8 @@ function navClass(active: boolean) {
 }
 
 export function AppShell() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading) {
@@ -81,11 +80,6 @@ export function AppShell() {
   const isDisputeList =
     user.role === "ADMIN" && location.pathname === "/orders" &&
     new URLSearchParams(location.search).get("status") === "SENGKETA";
-
-  function handleLogout() {
-    logout();
-    navigate("/");
-  }
 
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-background text-foreground">
@@ -186,24 +180,7 @@ export function AppShell() {
             </Link>
           ) : null}
 
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground" aria-hidden="true">
-              {user.name.trim().charAt(0).toUpperCase()}
-            </span>
-            <div className="hidden min-w-0 sm:block">
-              <p className="max-w-40 truncate text-sm font-semibold">{user.name}</p>
-              <p className="text-xs text-muted-foreground">{USER_ROLE_LABELS[user.role]}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Keluar akun"
-            title="Keluar akun"
-            onClick={handleLogout}
-            className="grid size-11 shrink-0 place-items-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-destructive"
-          >
-            <LogOut className="size-[18px]" aria-hidden="true" />
-          </button>
+          <UserAccountMenu />
         </header>
 
         <main className="relative z-10 mx-auto max-w-6xl px-4 py-7 sm:px-6">
