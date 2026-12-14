@@ -149,20 +149,21 @@ export function LandingPage() {
         ) : loading ? (
           <p className="mt-5 rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground" role="status">Memuat kategori…</p>
         ) : categories.length ? (
-          <ul className="mt-5 flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr">
             {categories.map((category) => {
               const Icon = getCategoryIcon(category.slug);
               return (
-                <li key={category.id} className="min-w-0 grow basis-full bg-white sm:basis-[calc(50%_-_0.5px)] lg:basis-[calc((100%_-_2px)/3)]">
-                  <Link to={`/explore?categoryId=${category.id}`} className="group flex h-full min-h-21 items-center gap-3 p-4 hover:bg-[#edf5ee] sm:p-5">
+                <li key={category.id} className="min-w-0">
+                  <Link
+                    to={`/explore?categoryId=${category.id}`}
+                    className="group flex h-full min-h-[68px] items-center gap-3 rounded-xl border border-border bg-white px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-[#edf5ee]"
+                  >
                     <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-primary">
                       <Icon className="size-[19px]" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{category.name}</span>
-                      <span className="line-clamp-1 block text-sm text-muted-foreground">{category.description}</span>
+                    <span className="min-w-0 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                      {category.name}
                     </span>
-                    <ArrowRight className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </Link>
                 </li>
               );
