@@ -15,6 +15,7 @@ Final Project Mata Kuliah **Pemrograman Web (ET234305)** · Semester 3 · Depart
 | [docs/BUSINESS_RULES.md](./docs/BUSINESS_RULES.md) | State machine (6 status), 3 aturan bisnis backend, rumus escrow, & transaksi atomik |
 | [docs/ERD.md](./docs/ERD.md) | Diagram ERD (Mermaid), 8 tabel Prisma (`User`, master, transaksi, log), relasi induk–detail & M:N |
 | [docs/API.md](./docs/API.md) | Kontrak REST API Express (CRUD, search/filter/sort/pagination, aksi transaksional, dashboard) |
+| [docs/TECHNICAL.md](./docs/TECHNICAL.md) | Penjelasan arsitektur rinci (backend, frontend, database, keamanan auth, transaksi atomik, & flow lengkap) |
 | [DESIGN.md](./DESIGN.md) | Panduan visual, warna status, layout halaman, & state antarmuka |
 
 ---
