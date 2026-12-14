@@ -17,7 +17,7 @@ export function WorkerSkillsField({
   onToggleSkill,
 }: WorkerSkillsFieldProps) {
   return (
-    <div className="space-y-4 border-t border-border pt-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Ketersediaan &amp; keahlian</h3>

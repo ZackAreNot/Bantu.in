@@ -17,9 +17,10 @@ import { formatRupiah } from "../../lib/format";
 interface ProfileSidebarProps {
   user: AuthUserDto;
   onEditProfile: () => void;
+  onEditSkills?: () => void;
 }
 
-export function ProfileSidebar({ user, onEditProfile }: ProfileSidebarProps) {
+export function ProfileSidebar({ user, onEditProfile, onEditSkills }: ProfileSidebarProps) {
   const initial = user.name.trim().charAt(0).toUpperCase() || "B";
   const customer = user.customer;
   const worker = user.worker;
@@ -179,7 +180,7 @@ export function ProfileSidebar({ user, onEditProfile }: ProfileSidebarProps) {
               <h2 className="text-sm font-semibold text-foreground">Keahlian terverifikasi</h2>
               <button
                 type="button"
-                onClick={onEditProfile}
+                onClick={onEditSkills ?? onEditProfile}
                 className="text-xs font-semibold text-primary hover:underline"
               >
                 Ubah keahlian

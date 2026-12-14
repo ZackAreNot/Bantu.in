@@ -40,7 +40,7 @@ const ROLE_MENU_LINKS: Record<UserRole, MenuLinkItem[]> = {
   WORKER: [
     { to: "/orders", label: "Tugas saya", icon: BriefcaseBusiness },
     { to: "/explore", label: "Cari pekerjaan", icon: Search },
-    { to: "/profile?tab=settings", label: "Keahlian & Ketersediaan", icon: SlidersHorizontal },
+    { to: "/profile?tab=skills", label: "Keahlian & Ketersediaan", icon: SlidersHorizontal },
   ],
   ADMIN: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BookOpen, History, Settings } from "lucide-react";
+import { BookOpen, History, Settings, SlidersHorizontal } from "lucide-react";
 import type { DashboardSummaryDto, OrderListItemDto } from "@bantuin/shared";
 import { dashboardApi, ordersApi } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
@@ -8,10 +8,12 @@ import { ProfileHistoryTab } from "../features/profile/ProfileHistoryTab";
 import { ProfileOverviewTab } from "../features/profile/ProfileOverviewTab";
 import { ProfileSettingsTab } from "../features/profile/ProfileSettingsTab";
 import { ProfileSidebar } from "../features/profile/ProfileSidebar";
+import { ProfileSkillsTab } from "../features/profile/ProfileSkillsTab";
 
-type ProfileTab = "overview" | "history" | "settings";
+type ProfileTab = "overview" | "history" | "skills" | "settings";
 
-function resolveTab(raw: string | null): ProfileTab {
+function resolveTab(raw: string | null, isWorker: boolean): ProfileTab {
+  if (raw === "skills" && isWorker) return "skills";
   if (raw === "history" || raw === "settings") return raw;
   return "overview";
 }
@@ -19,7 +21,7 @@ function resolveTab(raw: string | null): ProfileTab {
 export function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveTab(searchParams.get("tab"));
+  const activeTab = resolveTab(searchParams.get("tab"), user?.role === "WORKER");
 
   const [orders, setOrders] = useState<OrderListItemDto[]>([]);
   const [totalOrders, setTotalOrders] = useState(0);
@@ -104,13 +106,27 @@ export function ProfilePage() {
   const tabs: { key: ProfileTab; label: string; count?: number; icon: typeof BookOpen }[] = [
     { key: "overview", label: "Ringkasan", icon: BookOpen },
     { key: "history", label: historyLabel, count: historyCount, icon: History },
+    ...(user.role === "WORKER"
+      ? [
+          {
+            key: "skills" as const,
+            label: "Keahlian & Ketersediaan",
+            count: user.worker?.categories.length ?? 0,
+            icon: SlidersHorizontal,
+          },
+        ]
+      : []),
     { key: "settings", label: "Pengaturan Profil", icon: Settings },
   ];
 
   return (
     <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
       <div className="lg:col-span-4">
-        <ProfileSidebar user={user} onEditProfile={() => setTab("settings")} />
+        <ProfileSidebar
+          user={user}
+          onEditProfile={() => setTab("settings")}
+          onEditSkills={() => setTab("skills")}
+        />
       </div>
 
       <div className="space-y-5 lg:col-span-8">
@@ -163,6 +179,16 @@ export function ProfilePage() {
             loading={loading}
             error={error}
             onRetry={() => setReloadKey((k) => k + 1)}
+          />
+        ) : null}
+
+        {activeTab === "skills" && user.role === "WORKER" ? (
+          <ProfileSkillsTab
+            user={user}
+            onUpdated={async () => {
+              await refreshUser();
+              setReloadKey((k) => k + 1);
+            }}
           />
         ) : null}
 
