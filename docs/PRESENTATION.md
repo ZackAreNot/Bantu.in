@@ -58,34 +58,34 @@ Kebutuhan tenaga kerja mendadak berdurasi singkat (1–7 hari) — seperti ART p
 **Judul Slide:** Fitur Utama Berdasarkan Peran Pengguna
 
 ### 1. Portal Publik & Autentikasi
-- **Beranda & Portal Cari Pekerjaan (`/`, `/explore`, `/explore/:id`):** Pencarian real-time, filter kategori/status, pengurutan, pagination URL, dan tampilan upah bersih per mitra.
-- **Masuk & Daftar (`/login`, `/register`):** Registrasi pilih peran (**Pencari Jasa** atau **Mitra Pekerja** + pilih keahlian), password hash `scrypt` + random salt, sesi JWT `HS256`, dan pemisahan hak akses (RBAC) di server.
+- **Cari pekerjaan tanpa login (`/`, `/explore`):** search, filter, urutkan, pagination, upah bersih per mitra.
+- **Daftar & Masuk:** pilih peran (Pencari Jasa / Mitra), password `scrypt`, sesi JWT, RBAC di server.
 
-### 2. Ruang Kerja Pencari Jasa (`CUSTOMER`)
-- **Buat Pesanan (`/orders/new`):** Pilih kategori, tentukan sendiri upah harian (min. Rp 20.000), durasi 1–7 hari, kuota 1–10 mitra, dan kalkulator escrow otomatis.
-- **Pesanan Saya & Dompet (`/orders`, `/wallet`):** Pantau status pesanan, konfirmasi selesai (*check-out* + cairkan upah), batalkan pesanan, lapor SOS, dan simulasi top-up saldo escrow.
+### 2. Pencari Jasa (`CUSTOMER`)
+- **Buat Pesanan:** kategori, upah bebas (min. Rp 20.000), 1–7 hari, 1–10 mitra, escrow dihitung otomatis.
+- **Kelola Pesanan:** dompet + top-up, konfirmasi selesai, batal, lapor SOS.
 
-### 3. Ruang Kerja Mitra Pekerja (`WORKER`)
-- **Ambil Pekerjaan & Check-in (`/explore/:id`, `/orders/:id`):** 1 klik ambil lowongan yang sesuai keahlian → *check-in* untuk mengaktifkan polis asuransi mikro.
-- **Tugas Saya & Profil Dompet (`/orders`, `/profile`):** Pantau dompet upah cair, jumlah pekerjaan selesai, toggle ketersediaan, serta atur keahlian kategori (Many-to-Many).
+### 3. Mitra Pekerja (`WORKER`)
+- **Ambil & Kerjakan:** ambil lowongan sesuai keahlian → *check-in* (polis mikro aktif).
+- **Profil:** dompet upah, riwayat selesai, ketersediaan, atur keahlian.
 
 ---
 
 ## Slide 5 — Fitur Utama Secara Singkat (2/2): Monitoring, Transaksi & Batasan MVP
 **Judul Slide:** Kendali Admin, Keamanan Transaksi & Ruang Lingkup MVP
 
-### 4. Ruang Kerja Admin / Mediator (`ADMIN`)
-- **Dashboard Monitoring (`/dashboard`):** Rekap global langsung dari PostgreSQL (total pesanan, dana escrow aktif, upah cair, polis aktif, mitra tersedia, breakdown status/kategori, log terbaru) + **auto-refresh 15 detik**.
-- **Mediasi Sengketa SOS (`/orders?status=SENGKETA`):** Memutuskan pencairan upah ke mitra atau refund penuh ke pemesan.
-- **Master Data CRUD (`/master`):** Kelola Kategori & Premi Asuransi, Pemesan (verifikasi KYC & top-up), serta Mitra & Keahlian (M:N) dengan proteksi `ON DELETE RESTRICT`.
+### 4. Admin / Mediator (`ADMIN`)
+- **Dashboard Monitoring:** KPI global dari PostgreSQL + **auto-refresh 15 detik**.
+- **Mediasi SOS:** pilih upah cair ke mitra atau refund penuh ke pemesan.
+- **Master Data:** kategori & premi, pemesan (KYC + top-up), mitra & keahlian.
 
 ### Alur Status Transaksi Atomik (`prisma.$transaction`)
 `MENUNGGU_MITRA` → `TERKONFIRMASI` → `BERLANGSUNG` *(polis aktif)* → `SELESAI` *(upah cair)*  
 *(Percabangan: `DIBATALKAN` [refund 100% / kompensasi 20%] & `SENGKETA` [SOS → Mediasi])*
 
-### Batasan Simulasi MVP *(Transparan & Terkontrol)*
-- **Disimulasikan di Database:** Top-up/dompet escrow *(tanpa payment gateway/withdraw bank)*, status KYC *(flag verifikasi Admin tanpa upload KTP)*, kode polis asuransi mikro *(tanpa API BPJS)*, dan check-in tombol manual *(tanpa GPS)*.
-- **Pengembangan Lanjutan:** Chat real-time (WebSocket), notifikasi push/WA, rating & bukti foto kerja, serta kalender jadwal multi-tanggal.
+### Batasan Simulasi MVP
+- **Disimulasikan di database:** top-up/escrow, KYC, kode polis, check-in manual (tanpa payment gateway, upload KTP, API BPJS, atau GPS).
+- **Pengembangan lanjutan:** chat real-time, notifikasi, rating & bukti foto, kalender jadwal.
 
 > **Catatan Pembicara (1 menit):** Tunjukkan bahwa semua aturan bisnis penting (cek KYC, cek saldo, cek keahlian M:N, anti double-payout) benar-benar dijaga oleh backend + transaksi database, sementara integrasi pihak ketiga eksternal sengaja disimulasikan sesuai scope proyek.
 

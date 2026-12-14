@@ -6,6 +6,18 @@ Final Project Mata Kuliah **Pemrograman Web (ET234305)** · Semester 3 · Depart
 
 ---
 
+## Tautan Repositori & Layanan
+
+| Komponen / Layanan | Lokasi / Tautan |
+| --- | --- |
+| **Repositori Utama (Monorepo)** | https://github.com/ZackAreNot/Bantu.in |
+| **Frontend** (React + Vite + Tailwind CSS) | [`frontend/`](https://github.com/ZackAreNot/Bantu.in/tree/main/frontend) |
+| **Backend** (Express + Prisma + Zod) | [`backend/`](https://github.com/ZackAreNot/Bantu.in/tree/main/backend) |
+| **Shared Contracts** (DTO, Enum, State Map) | [`shared/`](https://github.com/ZackAreNot/Bantu.in/tree/main/shared) |
+| **Koleksi Uji API (Postman)** | [`docs/bantuin.postman_collection.json`](./docs/bantuin.postman_collection.json) |
+
+---
+
 ## Dokumentasi Proyek (Single Source of Truth)
 
 | Dokumen | Isi |
@@ -50,6 +62,8 @@ erDiagram
 
 - **Relasi Induk–Detail**: `Order` (induk) → `OrderAssignment` (detail penugasan multi-pekerja) & `ActivityLog` (log transaksi).
 - **Relasi Many-to-Many**: `Worker` ↔ `Category` melalui tabel penghubung `WorkerCategory`, serta `Order` ↔ `Worker` melalui `OrderAssignment`.
+
+![Diagram ERD bantu.in](./docs/screenshots/erd-bantuin.png)
 
 ---
 
@@ -146,12 +160,34 @@ Untuk uji mediasi, masuk sebagai Admin / Mediator, lalu buka **Mediasi SOS** di 
 
 Untuk database yang sudah berisi data, terapkan migrasi dengan `npm run db:migrate:deploy`. Nomor lama yang tidak valid atau ganda dapat diperbarui dari **Master data** setelah nomor yang benar diketahui.
 
-1. **Alur Berhasil (End-to-End)**: Buat pesanan (saldo terpotong ke escrow) → Tugaskan mitra hingga `TERKONFIRMASI` → Check-in (polis mikro aktif, `BERLANGSUNG`) → Selesaikan (upah cair ke dompet mitra, mitra kembali tersedia, `SELESAI`) + `ActivityLog` tercatat di tiap tahap.
-2. **Positive & Negative Case**:
-   - *Negative 1 (Batas data)*: Buat pesanan saat saldo pemesan kurang dari total escrow → ditolak `400`, saldo tidak berubah & pesanan tidak tersimpan (*rollback*).
-   - *Negative 2 (Transisi ilegal)*: Coba `check-in` saat status masih `MENUNGGU_MITRA` atau `complete` saat `SENGKETA` → ditolak `409`.
-   - *Negative 3 (Aksi ganda)*: Kirim ulang request `POST /api/orders/:id/complete` pada pesanan yang sudah `SELESAI` → ditolak `409`, saldo dompet mitra tidak bertambah dua kali.
-3. **Dashboard Sesuai Data**: Cocokkan angka rekap Dashboard Monitoring (per status & kategori) dengan total seluruh data yang memenuhi filter termasuk halaman pagination ke-2 dst.
+### 1. Alur Berhasil (End-to-End)
+Buat pesanan (saldo terpotong ke escrow) → Tugaskan mitra hingga `TERKONFIRMASI` → Check-in (polis mikro aktif, `BERLANGSUNG`) → Selesaikan (upah cair ke dompet mitra, mitra kembali tersedia, `SELESAI`) + `ActivityLog` tercatat di tiap tahap.
+
+- **Pembuatan pesanan & perhitungan escrow** (`Keluarga Ibu Rina`, saldo terpotong Rp 55.000):
+
+  ![Form Buat Pesanan](./docs/screenshots/02-buat-pesanan.png)
+
+- **Pesanan tersimpan & tercatat pada `ActivityLog`** (`BNT-2026-0019`):
+
+  ![Detail Pesanan dan ActivityLog](./docs/screenshots/03-detail-pesanan-riwayat.png)
+
+### 2. Positive Case & Negative Case
+- **Positive Case**:
+  - Pencari Jasa terverifikasi KYC dengan saldo mencukupi (`rina@bantu.in`) membuat pesanan baru → pesanan `BNT-2026-0019` berhasil disimpan, dana escrow Rp 55.000 ditahan, dan `ActivityLog` tercatat (*lihat bukti pada Skenario 1 di atas*).
+- **Negative Case**:
+  - *Batas data / Saldo tidak mencukupi (`400` + rollback)*: Akun `dedi@bantu.in` (saldo Rp 80.000) mencoba membuat pesanan dengan total escrow Rp 310.000 → ditolak dengan pesan error dan pesanan tidak tersimpan:
+
+    ![Negative Case Saldo Kurang](./docs/screenshots/08-negative-saldo-kurang.png)
+
+  - *Validasi duplikat data pendaftaran & profil (`409`)*: Pendaftaran akun atau pembaruan profil menggunakan nomor HP/WhatsApp atau email yang sudah terdaftar ditolak oleh backend:
+
+    ![Negative Case Duplikat Nomor HP](./docs/screenshots/09-negative-register-duplikat-hp.png)
+    ![Negative Case Duplikat Email](./docs/screenshots/10-negative-register-duplikat-email.png)
+
+  - *Transisi ilegal & permintaan berulang (`409`)*: Percobaan `POST /api/orders/:id/check-in` saat status masih `MENUNGGU_MITRA`, `complete` saat `SENGKETA`, atau mengirim ulang `POST /api/orders/:id/complete` pada pesanan yang sudah `SELESAI` ditolak `409` oleh state machine sehingga saldo mitra tidak bertambah dua kali (skenario API tersedia pada [koleksi Postman](./docs/bantuin.postman_collection.json)).
+
+### 3. Dashboard Sesuai Data (Lintas Filter & Halaman Lain)
+Endpoint `GET /api/dashboard/summary` menghitung agregasi langsung dari PostgreSQL atas seluruh data yang memenuhi filter (termasuk data di luar halaman pagination ke-1 pada `GET /api/orders`), sehingga angka KPI dan rekap per status/kategori di `/dashboard` selalu sinkron dengan total data di `/orders` lintas halaman.
 
 ---
 
@@ -168,4 +204,17 @@ Untuk database yang sudah berisi data, terapkan migrasi dengan `npm run db:migra
 
 ## Tangkapan Layar Aplikasi
 
-*(Tambahkan screenshot Beranda Publik, Dashboard Monitoring, Daftar Pesanan, Formulir Pesanan, Detail Pesanan + ActivityLog, Master Data, dan hasil pengujian positive/negative case di folder `docs/screenshots/` sebelum pengumpulan.)*
+### Beranda Publik (`/`)
+![Beranda Publik bantu.in](./docs/screenshots/01-landing-page.png)
+
+### Halaman Profil & Pengaturan Akun (`/profile`)
+![Halaman Profil dan Pengaturan Akun](./docs/screenshots/04-profil-pengaturan.png)
+
+### Master Data — Kategori & Asuransi (`/master`)
+![Master Data Kategori dan Asuransi](./docs/screenshots/05-master-kategori.png)
+
+### Master Data — Pemesan, KYC & Top-Up (`/master`)
+![Master Data Pemesan](./docs/screenshots/06-master-pemesan.png)
+
+### Master Data — Mitra & Keahlian M:N (`/master`)
+![Master Data Mitra dan Keahlian](./docs/screenshots/07-master-mitra.png)
