@@ -141,6 +141,7 @@ Seluruh dropdown di formulir dan filter frontend mengambil data dari endpoint be
 ```
 - **Transaksi**: validasi `dailyRate` (integer Rupiah Rp 20.000–Rp 5.000.000/hari), cek KYC & saldo → kurangi `Customer.walletBalance` → simpan `Order` (`MENUNGGU_MITRA`) dengan `dailyRateSnapshot` → tulis `ActivityLog`.
 - `workDate` menggunakan format `YYYY-MM-DD` dan harus hari ini atau setelahnya menurut waktu Asia/Jakarta.
+- **Anti double-submit**: baris `Customer` dikunci (`SELECT ... FOR UPDATE`) selama transaksi dan pesanan identik dari pemesan yang sama dalam 15 detik terakhir tidak dibuat ulang. Request kedua mengembalikan pesanan yang sama dengan `200` (bukan `201`), sehingga saldo hanya terpotong sekali.
 - **Negative Case**: saldo kurang → `400 INSUFFICIENT_BALANCE` (rollback total).
 
 ### 4.4 Edit Info Pesanan Terbatas

@@ -248,8 +248,8 @@ export async function createOrderHandler(req: Request, res: Response) {
     createOrderSchema,
     actor.role === "CUSTOMER" ? { ...req.body, customerId: actor.customerId } : req.body,
   );
-  const detail = await createOrder({ ...body, actorRole: actor.role });
-  return sendSuccess(res, detail, 201);
+  const { order, created } = await createOrder({ ...body, actorRole: actor.role });
+  return sendSuccess(res, order, created ? 201 : 200);
 }
 
 export async function updateOrderInfoHandler(req: Request, res: Response) {

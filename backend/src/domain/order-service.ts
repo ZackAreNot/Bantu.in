@@ -175,9 +175,44 @@ async function lockOrder(tx: Prisma.TransactionClient, orderId: string) {
   await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
 }
 
-export async function createOrder(input: CreateOrderInput): Promise<OrderDetailDto> {
+async function lockCustomer(tx: Prisma.TransactionClient, customerId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "customers" WHERE "id" = ${customerId} FOR UPDATE`;
+}
+
+const DUPLICATE_CREATE_WINDOW_MS = 15_000;
+
+export interface CreateOrderResult {
+  order: OrderDetailDto;
+  created: boolean;
+}
+
+export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   assertBookableDate(input.workDate);
-  const orderId = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    await lockCustomer(tx, input.customerId);
+
+    const duplicate = await tx.order.findFirst({
+      where: {
+        customerId: input.customerId,
+        categoryId: input.categoryId,
+        title: input.title,
+        taskScope: input.taskScope,
+        locationArea: input.locationArea,
+        workDate: input.workDate,
+        dailyRateSnapshot: input.dailyRate,
+        durationDays: input.durationDays,
+        workersNeeded: input.workersNeeded,
+        status: { not: "DIBATALKAN" },
+        createdAt: { gte: new Date(Date.now() - DUPLICATE_CREATE_WINDOW_MS) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      return { orderId: duplicate.id, created: false };
+    }
+
     const [category, customer] = await Promise.all([
       tx.category.findUnique({ where: { id: input.categoryId } }),
       tx.customer.findUnique({ where: { id: input.customerId } }),
@@ -268,10 +303,11 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
       },
     });
 
-    return created.id;
+    return { orderId: created.id, created: true };
   });
 
-  return loadOrderDetailOrThrow(prisma, orderId);
+  const order = await loadOrderDetailOrThrow(prisma, result.orderId);
+  return { order, created: result.created };
 }
 
 export interface UpdateOrderInfoInput {
