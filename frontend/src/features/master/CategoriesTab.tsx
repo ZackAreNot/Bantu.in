@@ -139,7 +139,7 @@ export function CategoriesTab() {
               required
               type="number"
               min={0}
-              step={1000}
+              step={1}
               value={insuranceFeePerDay}
               onChange={(e) => setInsuranceFeePerDay(Number(e.target.value))}
               placeholder="5000"

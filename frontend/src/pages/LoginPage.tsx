@@ -68,6 +68,7 @@ export function LoginPage() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+                  placeholder="nama@bantu.in"
                   className={inputClass}
                 />
               </div>
@@ -83,6 +84,7 @@ export function LoginPage() {
                     required
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Masukkan kata sandi"
                     className={inputClass + " pr-14"}
                   />
                   <button

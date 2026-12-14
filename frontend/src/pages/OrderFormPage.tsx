@@ -336,7 +336,7 @@ export function OrderFormPage() {
                   required
                   min={MIN_ORDER_DAILY_RATE}
                   max={MAX_ORDER_DAILY_RATE}
-                  step={5000}
+                  step={1}
                   value={dailyRateInput}
                   onChange={(e) => setDailyRateInput(e.target.value)}
                   placeholder="150000"
