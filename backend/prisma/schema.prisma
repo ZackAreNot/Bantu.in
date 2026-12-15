@@ -67,7 +67,6 @@ model Category {
   slug               String           @unique
   name               String
   description        String
-  dailyRate          Int              // Tarif standar harian dalam Rupiah bulat
   insuranceFeePerDay Int              // Premi asuransi kecelakaan kerja mikro per hari
   isActive           Boolean          @default(true)
   createdAt          DateTime         @default(now())

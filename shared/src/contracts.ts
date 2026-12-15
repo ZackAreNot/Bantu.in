@@ -136,12 +136,14 @@ export interface ApiErrorResponse {
   meta: ApiMeta;
 }
 
+export const MIN_ORDER_DAILY_RATE = 20000;
+export const MAX_ORDER_DAILY_RATE = 5000000;
+
 export interface CategoryDto {
   id: string;
   slug: string;
   name: string;
   description: string;
-  dailyRate: number;
   insuranceFeePerDay: number;
   isActive: boolean;
   workerCount?: number;
@@ -226,7 +228,7 @@ export interface OrderListItemDto {
   status: OrderStatus;
   createdAt: string;
   customer: Pick<CustomerDto, "id" | "name" | "type" | "area">;
-  category: Pick<CategoryDto, "id" | "name" | "dailyRate">;
+  category: Pick<CategoryDto, "id" | "name">;
 }
 
 export interface OrderDetailDto extends OrderListItemDto {
@@ -288,7 +290,7 @@ export function calculateOrderPricing(params: {
 
 /**
  * Kompensasi pembatalan sepihak di status TERKONFIRMASI:
- * 20% dari 1 hari tarif standar per mitra yang sudah ditugaskan.
+ * 20% dari 1 hari upah harian pesanan per mitra yang sudah ditugaskan.
  */
 export function calculateCancelCompensation(params: {
   status: OrderStatus;

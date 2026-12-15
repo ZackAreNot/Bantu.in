@@ -16,7 +16,6 @@ export function CategoriesTab() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [dailyRate, setDailyRate] = useState(150000);
   const [insuranceFeePerDay, setInsuranceFeePerDay] = useState(5000);
   const [isActive, setIsActive] = useState(true);
 
@@ -40,7 +39,6 @@ export function CategoriesTab() {
     setEditingId(null);
     setName("");
     setDescription("");
-    setDailyRate(150000);
     setInsuranceFeePerDay(5000);
     setIsActive(true);
   }
@@ -49,7 +47,6 @@ export function CategoriesTab() {
     setEditingId(cat.id);
     setName(cat.name);
     setDescription(cat.description);
-    setDailyRate(cat.dailyRate);
     setInsuranceFeePerDay(cat.insuranceFeePerDay);
     setIsActive(cat.isActive);
   }
@@ -63,7 +60,6 @@ export function CategoriesTab() {
         await categoriesApi.update(editingId, {
           name,
           description,
-          dailyRate: Number(dailyRate),
           insuranceFeePerDay: Number(insuranceFeePerDay),
           isActive,
         });
@@ -71,7 +67,6 @@ export function CategoriesTab() {
         await categoriesApi.create({
           name,
           description,
-          dailyRate: Number(dailyRate),
           insuranceFeePerDay: Number(insuranceFeePerDay),
           isActive,
         });
@@ -108,7 +103,7 @@ export function CategoriesTab() {
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">
-            {editingId ? "Edit Kategori & Tarif" : "Tambah Kategori Baru"}
+            {editingId ? "Edit Kategori" : "Tambah Kategori Baru"}
           </h2>
           {editingId && (
             <button
@@ -121,7 +116,7 @@ export function CategoriesTab() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <label htmlFor="cat-name" className="block text-xs font-semibold text-foreground">
               Nama kategori
@@ -136,22 +131,6 @@ export function CategoriesTab() {
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="cat-rate" className="block text-xs font-semibold text-foreground">
-              Tarif harian standar (Rp)
-            </label>
-            <input
-              id="cat-rate"
-              required
-              type="number"
-              min={10000}
-              step={5000}
-              value={dailyRate}
-              onChange={(e) => setDailyRate(Number(e.target.value))}
-              placeholder="150000"
-              className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 tabular"
-            />
-          </div>
-          <div className="space-y-1">
             <label htmlFor="cat-ins" className="block text-xs font-semibold text-foreground">
               Premi asuransi/hari (Rp)
             </label>
@@ -160,7 +139,7 @@ export function CategoriesTab() {
               required
               type="number"
               min={0}
-              step={1000}
+              step={1}
               value={insuranceFeePerDay}
               onChange={(e) => setInsuranceFeePerDay(Number(e.target.value))}
               placeholder="5000"
@@ -208,7 +187,7 @@ export function CategoriesTab() {
       ) : items.length === 0 ? (
         <EmptyState
           title="Belum ada kategori"
-          description="Tambahkan kategori pekerjaan dan tarif harian standar melalui formulir di atas."
+          description="Tambahkan kategori pekerjaan dan premi asuransi mikro melalui formulir di atas."
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -216,7 +195,6 @@ export function CategoriesTab() {
             <thead className="border-b border-border bg-[#f2f6f2] text-xs font-semibold text-muted-foreground">
               <tr>
                 <th className="px-4 py-3.5">Kategori</th>
-                <th className="px-4 py-3.5">Tarif Harian</th>
                 <th className="px-4 py-3.5">Asuransi/Hari</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-4 py-3.5 text-right">Aksi</th>
@@ -233,9 +211,6 @@ export function CategoriesTab() {
                         {cat.workerCount ?? 0} mitra · {cat.orderCount ?? 0} pesanan
                       </p>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-3.5 font-semibold tabular">
-                    {formatRupiah(cat.dailyRate)}
                   </td>
                   <td className="px-4 py-3.5 tabular">
                     {formatRupiah(cat.insuranceFeePerDay)}

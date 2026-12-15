@@ -19,7 +19,7 @@ const ORDER_DETAIL_INCLUDE = {
     select: { id: true, name: true, type: true, area: true },
   },
   category: {
-    select: { id: true, name: true, dailyRate: true },
+    select: { id: true, name: true },
   },
   assignments: {
     orderBy: { createdAt: "asc" as const },
@@ -83,7 +83,6 @@ export function mapOrderToDetailDto(order: OrderWithRelations): OrderDetailDto {
     category: {
       id: order.category.id,
       name: order.category.name,
-      dailyRate: order.category.dailyRate,
     },
     assignments: order.assignments.map((assignment) => ({
       id: assignment.id,
@@ -158,6 +157,7 @@ export interface CreateOrderInput {
   taskScope: string;
   locationArea: string;
   workDate: Date;
+  dailyRate: number;
   durationDays: number;
   workersNeeded: number;
   actorRole: ActorRole;
@@ -175,9 +175,44 @@ async function lockOrder(tx: Prisma.TransactionClient, orderId: string) {
   await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
 }
 
-export async function createOrder(input: CreateOrderInput): Promise<OrderDetailDto> {
+async function lockCustomer(tx: Prisma.TransactionClient, customerId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "customers" WHERE "id" = ${customerId} FOR UPDATE`;
+}
+
+const DUPLICATE_CREATE_WINDOW_MS = 15_000;
+
+export interface CreateOrderResult {
+  order: OrderDetailDto;
+  created: boolean;
+}
+
+export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   assertBookableDate(input.workDate);
-  const orderId = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    await lockCustomer(tx, input.customerId);
+
+    const duplicate = await tx.order.findFirst({
+      where: {
+        customerId: input.customerId,
+        categoryId: input.categoryId,
+        title: input.title,
+        taskScope: input.taskScope,
+        locationArea: input.locationArea,
+        workDate: input.workDate,
+        dailyRateSnapshot: input.dailyRate,
+        durationDays: input.durationDays,
+        workersNeeded: input.workersNeeded,
+        status: { not: "DIBATALKAN" },
+        createdAt: { gte: new Date(Date.now() - DUPLICATE_CREATE_WINDOW_MS) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      return { orderId: duplicate.id, created: false };
+    }
+
     const [category, customer] = await Promise.all([
       tx.category.findUnique({ where: { id: input.categoryId } }),
       tx.customer.findUnique({ where: { id: input.customerId } }),
@@ -203,7 +238,7 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
     }
 
     const pricing = calculateOrderPricing({
-      dailyRate: category.dailyRate,
+      dailyRate: input.dailyRate,
       insuranceFeePerDay: category.insuranceFeePerDay,
       durationDays: input.durationDays,
       workersNeeded: input.workersNeeded,
@@ -241,7 +276,7 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
         workDate: input.workDate,
         durationDays: input.durationDays,
         workersNeeded: input.workersNeeded,
-        dailyRateSnapshot: category.dailyRate,
+        dailyRateSnapshot: input.dailyRate,
         insuranceFeeSnapshot: category.insuranceFeePerDay,
         wageSubtotal: pricing.wageSubtotal,
         insuranceTotal: pricing.insuranceTotal,
@@ -268,10 +303,11 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetailD
       },
     });
 
-    return created.id;
+    return { orderId: created.id, created: true };
   });
 
-  return loadOrderDetailOrThrow(prisma, orderId);
+  const order = await loadOrderDetailOrThrow(prisma, result.orderId);
+  return { order, created: result.created };
 }
 
 export interface UpdateOrderInfoInput {

@@ -73,6 +73,7 @@
 - `POST /api/auth/login` → masuk dengan `{ email, password }`, mengembalikan `{ token, user }`.
 - `POST /api/auth/register` → registrasi `CUSTOMER` atau `WORKER` (`name`, `email`, `password`, `area`, `phone`, `customerType` / `categoryIds`), membuat `User` + profil terkait dalam 1 `prisma.$transaction`, mengembalikan `{ token, user }`.
 - `GET /api/auth/me` *(Bearer token wajib)* → mengambil profil akun terkini (termasuk saldo dompet, status KYC, ketersediaan, & keahlian M:N).
+- `PUT /api/auth/me` *(Bearer token wajib)* → memperbarui nama profil akun aktif (serta menyinkronkan nama profil `Customer`/`Worker` terkait dalam 1 transaksi).
 
 ---
 
@@ -83,8 +84,8 @@ Seluruh dropdown di formulir dan filter frontend mengambil data dari endpoint be
 `phone` menerima nomor seluler Indonesia dengan awalan `08`, `62`, atau `+62`. Spasi, tanda hubung, titik, dan tanda kurung diabaikan. Nomor baru disimpan dengan awalan `08` dan harus unik di antara pemesan dan mitra. Aturan ini juga berlaku saat registrasi dan perubahan nomor.
 
 ### 3.1 Kategori Pekerjaan (`/api/categories`)
-- `GET /api/categories?activeOnly=true|false` — daftar kategori & tarif standar (`dailyRate`, `insuranceFeePerDay`, `workerCount`, `orderCount`).
-- `POST /api/categories` — buat kategori baru (`name`, `slug`, `description`, `dailyRate`, `insuranceFeePerDay`).
+- `GET /api/categories?activeOnly=true|false` — daftar kategori & premi asuransi mikro (`insuranceFeePerDay`, `workerCount`, `orderCount`).
+- `POST /api/categories` — buat kategori baru (`name`, `slug`, `description`, `insuranceFeePerDay`).
 - `PUT /api/categories/:id` — ubah kategori / tarif / status `isActive`.
 - `DELETE /api/categories/:id` — hapus kategori jika belum dipakai pesanan (`409 RESOURCE_IN_USE` jika sudah dipakai).
 
@@ -134,12 +135,14 @@ Seluruh dropdown di formulir dan filter frontend mengambil data dari endpoint be
   "taskScope": "Menjaga kasir, merapikan stok minuman, dan membantu bongkar muat ringan (08.00–16.00).",
   "locationArea": "Sukolilo, Surabaya",
   "workDate": "2026-12-10",
+  "dailyRate": 160000,
   "durationDays": 2,
   "workersNeeded": 2
 }
 ```
-- **Transaksi**: cek KYC & saldo → kurangi `Customer.walletBalance` → simpan `Order` (`MENUNGGU_MITRA`) → tulis `ActivityLog`.
+- **Transaksi**: validasi `dailyRate` (integer Rupiah Rp 20.000–Rp 5.000.000/hari), cek KYC & saldo → kurangi `Customer.walletBalance` → simpan `Order` (`MENUNGGU_MITRA`) dengan `dailyRateSnapshot` → tulis `ActivityLog`.
 - `workDate` menggunakan format `YYYY-MM-DD` dan harus hari ini atau setelahnya menurut waktu Asia/Jakarta.
+- **Anti double-submit**: baris `Customer` dikunci (`SELECT ... FOR UPDATE`) selama transaksi dan pesanan identik dari pemesan yang sama dalam 15 detik terakhir tidak dibuat ulang. Request kedua mengembalikan pesanan yang sama dengan `200` (bukan `201`), sehingga saldo hanya terpotong sekali.
 - **Negative Case**: saldo kurang → `400 INSUFFICIENT_BALANCE` (rollback total).
 
 ### 4.4 Edit Info Pesanan Terbatas

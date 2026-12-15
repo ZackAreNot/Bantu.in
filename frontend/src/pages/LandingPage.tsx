@@ -17,7 +17,6 @@ import {
 import type { CategoryDto } from "@bantuin/shared";
 import { categoriesApi } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
-import { formatRupiah } from "../lib/format";
 import { PublicLayout } from "../components/layout/PublicLayout";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 
@@ -144,26 +143,27 @@ export function LandingPage() {
       </section>
 
       <section id="kategori" className="mx-auto max-w-[80rem] scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <h2 className="text-3xl font-semibold tracking-[-0.03em]">Kategori dan tarif harian</h2>
+        <h2 className="text-3xl font-semibold tracking-[-0.03em]">Kategori pekerjaan</h2>
         {error ? (
           <div className="mt-5"><ErrorAlert error={error} onRetry={loadCategories} /></div>
         ) : loading ? (
           <p className="mt-5 rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground" role="status">Memuat kategori…</p>
         ) : categories.length ? (
-          <ul className="mt-5 flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr">
             {categories.map((category) => {
               const Icon = getCategoryIcon(category.slug);
               return (
-                <li key={category.id} className="min-w-0 grow basis-full bg-white sm:basis-[calc(50%_-_0.5px)] lg:basis-[calc((100%_-_2px)/3)]">
-                  <Link to={`/explore?categoryId=${category.id}`} className="group flex h-full min-h-21 items-center gap-3 p-4 hover:bg-[#edf5ee] sm:p-5">
+                <li key={category.id} className="min-w-0">
+                  <Link
+                    to={`/explore?categoryId=${category.id}`}
+                    className="group flex h-full min-h-[68px] items-center gap-3 rounded-xl border border-border bg-white px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-[#edf5ee]"
+                  >
                     <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-primary">
                       <Icon className="size-[19px]" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{category.name}</span>
-                      <span className="block text-sm text-muted-foreground tabular">{formatRupiah(category.dailyRate)} per hari</span>
+                    <span className="min-w-0 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                      {category.name}
                     </span>
-                    <ArrowRight className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -186,7 +186,7 @@ export function LandingPage() {
       </section>
 
       <section id="cara-kerja" className="scroll-mt-24 border-y border-border bg-white">
-        <div className="mx-auto grid max-w-[80rem] gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-[80rem] gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16 lg:px-8 lg:py-14">
           <div>
             <h2 className="max-w-[18ch] text-3xl font-semibold tracking-[-0.03em]">Dari pesanan hingga upah cair</h2>
             <p className="mt-3 max-w-md text-base leading-7 text-muted-foreground">
@@ -195,8 +195,8 @@ export function LandingPage() {
           </div>
           <ol className="divide-y divide-border border-y border-border">
             {steps.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4 py-4">
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <li key={title} className="flex items-center gap-4 py-4">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
                 <div>
                   <h3 className="font-semibold">{title}</h3>
                   <p className="mt-1 text-base leading-6 text-muted-foreground">{text}</p>

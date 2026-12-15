@@ -84,14 +84,25 @@ export async function updateCustomer(req: Request, res: Response) {
     delete body.walletBalance;
   }
 
-  const existing = await prisma.customer.findUnique({ where: { id } });
-  if (!existing) {
-    throw notFound("Data pencari jasa tidak ditemukan.");
-  }
+  const updated = await prisma.$transaction(async (tx) => {
+    const existing = await tx.customer.findUnique({ where: { id } });
+    if (!existing) {
+      throw notFound("Data pencari jasa tidak ditemukan.");
+    }
 
-  const updated = await prisma.customer.update({
-    where: { id },
-    data: body,
+    const row = await tx.customer.update({
+      where: { id },
+      data: body,
+    });
+
+    if (body.name !== undefined) {
+      await tx.user.updateMany({
+        where: { customerId: id },
+        data: { name: body.name },
+      });
+    }
+
+    return row;
   });
 
   return sendSuccess(res, mapCustomer(updated));

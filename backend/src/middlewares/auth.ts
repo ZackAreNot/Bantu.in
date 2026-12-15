@@ -39,11 +39,12 @@ export async function attachAuthUser(req: Request, _res: Response, next: NextFun
     if (user) {
       req.authUser = serializeAuthUser(user);
     }
-  } catch {
-    // Biarkan error DB ditangani pada handler utama jika ada gangguan koneksi
+    next();
+  } catch (err) {
+    // Teruskan gangguan koneksi DB (misal Neon cold-start) ke errorHandler (500),
+    // agar tidak salah dianggap 401 UNAUTHORIZED dan me-logout user.
+    next(err);
   }
-
-  next();
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {

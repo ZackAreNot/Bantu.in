@@ -41,14 +41,13 @@ async function main() {
   await prisma.customer.deleteMany();
   await prisma.category.deleteMany();
 
-  // 1. Kategori Pekerjaan & Standarisasi Tarif
+  // 1. Kategori Pekerjaan & Premi Asuransi Mikro
   const categories = [
     {
       id: IDS.catArt,
       slug: "art-harian",
       name: "ART Harian",
       description: "Asisten Rumah Tangga pengganti untuk memasak, mencuci, dan merapikan rumah.",
-      dailyRate: 130000,
       insuranceFeePerDay: 5000,
     },
     {
@@ -56,7 +55,6 @@ async function main() {
       slug: "tukang-perbaikan",
       name: "Tukang Perbaikan Ringan",
       description: "Perbaikan pipa, cat dinding, listrik ringan, dan perawatan rumah tangga.",
-      dailyRate: 180000,
       insuranceFeePerDay: 8000,
     },
     {
@@ -64,7 +62,6 @@ async function main() {
       slug: "tenaga-angkut",
       name: "Tenaga Angkut Pindahan",
       description: "Bongkar muat perabot rumah, kos, gudang UMKM, dan logistik acara.",
-      dailyRate: 160000,
       insuranceFeePerDay: 8000,
     },
     {
@@ -72,7 +69,6 @@ async function main() {
       slug: "petugas-kebersihan",
       name: "Petugas Kebersihan",
       description: "Deep cleaning rumah, ruko, pasca-renovasi, dan area acara kecil.",
-      dailyRate: 120000,
       insuranceFeePerDay: 5000,
     },
     {
@@ -80,7 +76,6 @@ async function main() {
       slug: "staf-operasional-umkm",
       name: "Staf Operasional UMKM",
       description: "Bantuan jaga booth bazar, kasir, dapur warung, dan packing pesanan.",
-      dailyRate: 150000,
       insuranceFeePerDay: 5000,
     },
   ];
@@ -260,6 +255,7 @@ async function main() {
     taskScope: string;
     locationArea: string;
     daysOffset: number;
+    dailyRate: number;
     durationDays: number;
     workersNeeded: number;
     status: OrderStatus;
@@ -278,6 +274,7 @@ async function main() {
       taskScope: "Menjaga booth minuman, melayani pembeli, dan merapikan stok pukul 08.00–16.00.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: 2,
+      dailyRate: 160000,
       durationDays: 2,
       workersNeeded: 2,
       status: "MENUNGGU_MITRA",
@@ -291,6 +288,7 @@ async function main() {
       taskScope: "Memasak makan siang sederhana, mencuci piring, dan menyapu lantai 1.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: 3,
+      dailyRate: 140000,
       durationDays: 3,
       workersNeeded: 1,
       status: "MENUNGGU_MITRA",
@@ -304,6 +302,7 @@ async function main() {
       taskScope: "Memindahkan 10 meja kayu dan rak penyimpanan dari ruko lama ke ruko baru.",
       locationArea: "Keputih, Surabaya",
       daysOffset: 4,
+      dailyRate: 175000,
       durationDays: 1,
       workersNeeded: 2,
       status: "MENUNGGU_MITRA",
@@ -318,6 +317,7 @@ async function main() {
       taskScope: "Mengganti 2 keran bocor dan mengecat ulang tembok teras depan 15 m2.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: 1,
+      dailyRate: 195000,
       durationDays: 2,
       workersNeeded: 1,
       status: "TERKONFIRMASI",
@@ -331,6 +331,7 @@ async function main() {
       taskScope: "Packing 300 kotak nasi dan membantu distribusi di area dapur warung.",
       locationArea: "Mulyorejo, Surabaya",
       daysOffset: 1,
+      dailyRate: 145000,
       durationDays: 1,
       workersNeeded: 1,
       status: "TERKONFIRMASI",
@@ -345,6 +346,7 @@ async function main() {
       taskScope: "Pembersihan kaca etalase, lantai dapur, kamar mandi, dan area duduk.",
       locationArea: "Keputih, Surabaya",
       daysOffset: 0,
+      dailyRate: 135000,
       durationDays: 1,
       workersNeeded: 1,
       status: "BERLANGSUNG",
@@ -358,6 +360,7 @@ async function main() {
       taskScope: "Menurunkan 40 karung beras & kardus minyak goreng ke gudang belakang.",
       locationArea: "Mulyorejo, Surabaya",
       daysOffset: 0,
+      dailyRate: 165000,
       durationDays: 1,
       workersNeeded: 1,
       status: "BERLANGSUNG",
@@ -371,6 +374,7 @@ async function main() {
       taskScope: "Menata kursi tamu, membantu penyajian prasmanan, dan beres-beres pasca acara.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: 0,
+      dailyRate: 150000,
       durationDays: 2,
       workersNeeded: 1,
       status: "BERLANGSUNG",
@@ -385,6 +389,7 @@ async function main() {
       taskScope: "Angkut tenda lipat dan sound system ringan ke lokasi acara.",
       locationArea: "Keputih, Surabaya",
       daysOffset: 0,
+      dailyRate: 170000,
       durationDays: 1,
       workersNeeded: 1,
       status: "SENGKETA",
@@ -400,6 +405,7 @@ async function main() {
       taskScope: "Membersihkan ruang keluarga, menyetrika pakaian, dan merapikan dapur.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: -3,
+      dailyRate: 130000,
       durationDays: 2,
       workersNeeded: 1,
       status: "SELESAI",
@@ -413,6 +419,7 @@ async function main() {
       taskScope: "Membantu pencatatan pesanan online dan pengemasan makanan siap antar.",
       locationArea: "Mulyorejo, Surabaya",
       daysOffset: -5,
+      dailyRate: 155000,
       durationDays: 3,
       workersNeeded: 2,
       status: "SELESAI",
@@ -426,6 +433,7 @@ async function main() {
       taskScope: "Memasang 4 rak kayu dinding dan 3 lampu gantung area kasir.",
       locationArea: "Keputih, Surabaya",
       daysOffset: -7,
+      dailyRate: 200000,
       durationDays: 1,
       workersNeeded: 1,
       status: "SELESAI",
@@ -440,6 +448,7 @@ async function main() {
       taskScope: "Memotong rumput liar dan membersihkan saluran air halaman belakang.",
       locationArea: "Sukolilo, Surabaya",
       daysOffset: -2,
+      dailyRate: 120000,
       durationDays: 1,
       workersNeeded: 1,
       status: "DIBATALKAN",
@@ -453,6 +462,7 @@ async function main() {
       taskScope: "Bongkar muat etalase kaca dan tenda lipat untuk acara pasar malam.",
       locationArea: "Mulyorejo, Surabaya",
       daysOffset: -4,
+      dailyRate: 160000,
       durationDays: 1,
       workersNeeded: 1,
       status: "DIBATALKAN",
@@ -468,7 +478,7 @@ async function main() {
     const spec = ordersSpec[i];
     const cat = catById.get(spec.categoryId)!;
     const pricing = calculateOrderPricing({
-      dailyRate: cat.dailyRate,
+      dailyRate: spec.dailyRate,
       insuranceFeePerDay: cat.insuranceFeePerDay,
       durationDays: spec.durationDays,
       workersNeeded: spec.workersNeeded,
@@ -480,7 +490,7 @@ async function main() {
     const cancelCalc = spec.cancelFromConfirmed
       ? calculateCancelCompensation({
           status: "TERKONFIRMASI",
-          dailyRateSnapshot: cat.dailyRate,
+          dailyRateSnapshot: spec.dailyRate,
           escrowAmount: pricing.escrowAmount,
           assignedWorkersCount: spec.assignedWorkers.length,
         })
@@ -497,7 +507,7 @@ async function main() {
         workDate,
         durationDays: spec.durationDays,
         workersNeeded: spec.workersNeeded,
-        dailyRateSnapshot: cat.dailyRate,
+        dailyRateSnapshot: spec.dailyRate,
         insuranceFeeSnapshot: cat.insuranceFeePerDay,
         wageSubtotal: pricing.wageSubtotal,
         insuranceTotal: pricing.insuranceTotal,

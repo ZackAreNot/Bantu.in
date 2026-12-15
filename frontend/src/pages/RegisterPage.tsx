@@ -5,8 +5,8 @@ import { ArrowLeft, Building2, Check, UserPlus, UserRound } from "lucide-react";
 import type { CategoryDto, CustomerType } from "@bantuin/shared";
 import { categoriesApi } from "../lib/api";
 import { getRoleHomePath, useAuth } from "../lib/auth-context";
-import { formatRupiah } from "../lib/format";
 import { BantuinLogo } from "../components/brand/BantuinLogo";
+import { BotanicalBackdrop } from "../components/brand/BotanicalBackdrop";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 
 export function RegisterPage() {
@@ -80,20 +80,22 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="mx-auto flex h-20 w-full max-w-[80rem] shrink-0 items-center justify-between px-5 sm:px-8">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
+      <BotanicalBackdrop variant="full" />
+
+      <header className="relative z-10 mx-auto flex h-20 w-full max-w-[80rem] shrink-0 items-center justify-between px-5 sm:px-8">
         <BantuinLogo />
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-white/75 px-3 text-sm font-semibold text-muted-foreground backdrop-blur-sm transition-colors hover:bg-white hover:text-primary"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Beranda
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <section className="w-full rounded-[24px] border border-border bg-white p-5 sm:p-9">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <section className="w-full rounded-[24px] border border-border/90 bg-white/94 p-5 shadow-[0_24px_56px_-28px_rgba(20,61,36,0.22)] backdrop-blur-sm sm:p-9">
           <h1 className="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
             Buat akun bantu.in
           </h1>
@@ -271,8 +273,8 @@ export function RegisterPage() {
                         >
                           <span className="min-w-0">
                             <span className="block truncate">{cat.name}</span>
-                            <span className="block text-xs font-normal text-muted-foreground tabular">
-                              {formatRupiah(cat.dailyRate)}/hari
+                            <span className="line-clamp-1 block text-xs font-normal text-muted-foreground">
+                              {cat.description}
                             </span>
                           </span>
                           <span

@@ -199,10 +199,11 @@ export function AccountPage() {
                 type="number"
                 min={10000}
                 max={50000000}
-                step={10000}
+                step={1}
                 required
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
+                placeholder="Contoh: 500000"
                 className="h-11 w-full rounded-[10px] border border-input bg-white px-3 text-sm tabular outline-none focus-visible:border-ring"
               />
               <button
@@ -348,8 +349,8 @@ export function AccountPage() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{cat.name}</span>
-                      <span className="block text-xs font-normal text-muted-foreground tabular">
-                        {formatRupiah(cat.dailyRate)}/hari
+                      <span className="line-clamp-1 block text-xs font-normal text-muted-foreground">
+                        {cat.description}
                       </span>
                     </span>
                     <span

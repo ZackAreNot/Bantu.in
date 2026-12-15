@@ -20,10 +20,6 @@ const categoryBodySchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung.")
     .optional(),
   description: z.string().trim().min(5, "Deskripsi minimal 5 karakter.").max(300),
-  dailyRate: z.coerce
-    .number()
-    .int("Tarif harian harus bilangan bulat Rupiah.")
-    .min(10000, "Tarif harian minimal Rp 10.000."),
   insuranceFeePerDay: z.coerce
     .number()
     .int("Premi asuransi harus bilangan bulat Rupiah.")
@@ -43,7 +39,6 @@ function mapCategory(row: {
   slug: string;
   name: string;
   description: string;
-  dailyRate: number;
   insuranceFeePerDay: number;
   isActive: boolean;
   _count?: { workers: number; orders: number };
@@ -53,7 +48,6 @@ function mapCategory(row: {
     slug: row.slug,
     name: row.name,
     description: row.description,
-    dailyRate: row.dailyRate,
     insuranceFeePerDay: row.insuranceFeePerDay,
     isActive: row.isActive,
     ...(row._count
@@ -87,7 +81,6 @@ export async function createCategory(req: Request, res: Response) {
       name: body.name,
       slug,
       description: body.description,
-      dailyRate: body.dailyRate,
       insuranceFeePerDay: body.insuranceFeePerDay,
       isActive: body.isActive,
     },
@@ -114,7 +107,6 @@ export async function updateCategory(req: Request, res: Response) {
       ...(body.name !== undefined ? { name: body.name } : {}),
       ...(body.slug !== undefined ? { slug: body.slug } : {}),
       ...(body.description !== undefined ? { description: body.description } : {}),
-      ...(body.dailyRate !== undefined ? { dailyRate: body.dailyRate } : {}),
       ...(body.insuranceFeePerDay !== undefined
         ? { insuranceFeePerDay: body.insuranceFeePerDay }
         : {}),

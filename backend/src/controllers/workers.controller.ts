@@ -167,7 +167,7 @@ export async function updateWorker(req: Request, res: Response) {
       });
     }
 
-    return tx.worker.update({
+    const row = await tx.worker.update({
       where: { id },
       data: {
         ...(body.name !== undefined ? { name: body.name } : {}),
@@ -178,6 +178,15 @@ export async function updateWorker(req: Request, res: Response) {
       },
       include: WORKER_INCLUDE,
     });
+
+    if (body.name !== undefined) {
+      await tx.user.updateMany({
+        where: { workerId: id },
+        data: { name: body.name },
+      });
+    }
+
+    return row;
   });
 
   return sendSuccess(res, mapWorker(updated));

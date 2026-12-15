@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
   DISPUTE_DECISIONS,
+  MAX_ORDER_DAILY_RATE,
+  MIN_ORDER_DAILY_RATE,
   ORDER_STATUSES,
   type OrderListItemDto,
   type OrderStatus,
@@ -50,6 +52,11 @@ const createOrderSchema = z.object({
   taskScope: z.string().trim().min(10, "Rincian lingkup tugas minimal 10 karakter.").max(1000),
   locationArea: z.string().trim().min(3, "Area lokasi minimal 3 karakter.").max(120),
   workDate: workDateSchema,
+  dailyRate: z.coerce
+    .number()
+    .int("Upah harian harus bilangan bulat Rupiah.")
+    .min(MIN_ORDER_DAILY_RATE, "Upah harian minimal Rp 20.000 per hari.")
+    .max(MAX_ORDER_DAILY_RATE, "Upah harian maksimal Rp 5.000.000 per hari."),
   durationDays: z.coerce
     .number()
     .int("Durasi harus bilangan bulat hari.")
@@ -145,7 +152,7 @@ export async function listOrders(req: Request, res: Response) {
       take: query.limit,
       include: {
         customer: { select: { id: true, name: true, type: true, area: true } },
-        category: { select: { id: true, name: true, dailyRate: true } },
+        category: { select: { id: true, name: true } },
         assignments: {
           where: { status: { not: "CANCELLED" } },
           select: { id: true },
@@ -241,8 +248,8 @@ export async function createOrderHandler(req: Request, res: Response) {
     createOrderSchema,
     actor.role === "CUSTOMER" ? { ...req.body, customerId: actor.customerId } : req.body,
   );
-  const detail = await createOrder({ ...body, actorRole: actor.role });
-  return sendSuccess(res, detail, 201);
+  const { order, created } = await createOrder({ ...body, actorRole: actor.role });
+  return sendSuccess(res, order, created ? 201 : 200);
 }
 
 export async function updateOrderInfoHandler(req: Request, res: Response) {

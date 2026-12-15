@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { getWorkspaceEntryPath, useAuth } from "../../lib/auth-context";
 import { BantuinLogo } from "../brand/BantuinLogo";
+import { BotanicalBackdrop } from "../brand/BotanicalBackdrop";
+import { UserAccountMenu } from "./UserAccountMenu";
 
 const sectionLinks = [
   { href: "/#kategori", label: "Kategori" },
@@ -41,13 +43,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
+      <BotanicalBackdrop variant="subtle" />
+
       <header className={`sticky top-0 z-40 px-3 transition-[padding] duration-150 sm:px-6 ${condensed ? "pt-2" : "pt-0"}`}>
         <div
           className={`mx-auto flex items-center justify-between gap-3 px-2.5 transition-[height,background-color,box-shadow] duration-200 sm:px-5 ${
             condensed
               ? "h-15 max-w-[74rem] rounded-xl border border-border bg-white/95 shadow-sm backdrop-blur-sm"
-              : "h-18 max-w-[80rem] bg-background"
+              : "h-18 max-w-[80rem] bg-background/75 backdrop-blur-sm"
           }`}
         >
           <div className="flex items-center gap-6">
@@ -71,15 +75,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 <Link to={workspaceHref} className={primaryLinkClass + " hidden sm:inline-flex"}>
                   {workspaceLabel}
                 </Link>
-                <button
-                  type="button"
-                  aria-label="Keluar akun"
-                  title="Keluar akun"
-                  onClick={handleLogout}
-                  className="hidden size-11 place-items-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-destructive sm:grid"
-                >
-                  <LogOut className="size-[18px]" aria-hidden="true" />
-                </button>
+                <div className="hidden sm:block">
+                  <UserAccountMenu compact />
+                </div>
               </>
             ) : (
               <>
@@ -116,6 +114,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <Link to={workspaceHref} onClick={() => setMobileOpen(false)} className={navLinkClass}>
                 {workspaceLabel}
               </Link>
+              <Link to="/profile" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                Profil saya
+              </Link>
               <button type="button" onClick={handleLogout} className={navLinkClass}>
                 Keluar akun
               </button>
@@ -128,9 +129,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </nav>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="relative z-10 flex-1">{children}</main>
 
-      <footer className="border-t border-[#244d34] bg-[#143d24] text-white">
+      <footer className="relative z-10 border-t border-[#244d34] bg-[#143d24] text-white">
         <div className="mx-auto flex max-w-[80rem] flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-8 sm:px-8">
           <BantuinLogo tone="inverse" />
           <nav aria-label="Tautan kaki halaman" className="flex flex-wrap items-center gap-x-6">

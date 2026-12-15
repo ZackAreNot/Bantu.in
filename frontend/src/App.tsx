@@ -10,6 +10,7 @@ import { MasterPage } from "./pages/MasterPage";
 import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrderFormPage } from "./pages/OrderFormPage";
 import { OrdersPage } from "./pages/OrdersPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { PublicOrderDetailPage } from "./pages/PublicOrderDetailPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
@@ -35,7 +36,7 @@ export function App() {
             <Route path="/orders/:id" element={<OrderDetailPage />} />
             <Route path="/master" element={<MasterPage />} />
             <Route path="/wallet" element={<AccountPage />} />
-            <Route path="/profile" element={<AccountPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

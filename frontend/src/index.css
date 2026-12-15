@@ -119,6 +119,102 @@
   }
 }
 
+@keyframes botanical-tree-sway {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  38% {
+    transform: rotate(2.1deg);
+  }
+  65% {
+    transform: rotate(0.4deg);
+  }
+  84% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes botanical-canopy-sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg) scale(1);
+  }
+  42% {
+    transform: rotate(2.8deg) scale(1.012);
+  }
+  72% {
+    transform: rotate(-0.6deg) scale(0.996);
+  }
+}
+
+@keyframes botanical-grass-sway {
+  0%,
+  100% {
+    transform: rotate(-4.5deg);
+  }
+  35% {
+    transform: rotate(5.5deg);
+  }
+  60% {
+    transform: rotate(1deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes botanical-leaf-drift {
+  0% {
+    transform: translate3d(-40px, -18px, 0) rotate(-14deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  55% {
+    transform: translate3d(110px, 28px, 0) rotate(24deg);
+    opacity: 0.45;
+  }
+  88% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(240px, 72px, 0) rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+.botanical-tree {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: botanical-tree-sway var(--sway-dur, 8.5s) cubic-bezier(0.42, 0, 0.58, 1) var(--sway-delay, 0s) infinite;
+}
+
+.botanical-canopy {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: botanical-canopy-sway var(--sway-dur, 6.8s) cubic-bezier(0.42, 0, 0.58, 1) var(--sway-delay, 0s) infinite;
+}
+
+.botanical-grass {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: botanical-grass-sway var(--sway-dur, 4.6s) cubic-bezier(0.37, 0, 0.63, 1) var(--sway-delay, 0s) infinite;
+}
+
+.botanical-leaf {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: botanical-leaf-drift var(--drift-dur, 16s) ease-in-out var(--drift-delay, 0s) infinite;
+}
+
+.botanical-branch-top {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: botanical-canopy-sway var(--sway-dur, 7.6s) cubic-bezier(0.42, 0, 0.58, 1) var(--sway-delay, 0s) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

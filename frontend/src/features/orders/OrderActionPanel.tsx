@@ -448,6 +448,7 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
               maxLength={500}
               value={note}
               onChange={(event) => setNote(event.target.value)}
+              placeholder="Contoh: Mediasi selesai, upah dicairkan sesuai hasil kerja mitra..."
               className="block w-full rounded-[10px] border border-input bg-white px-3 py-2 text-sm"
             />
             <p id="mediation-note-hint" className="text-xs text-muted-foreground">
@@ -501,7 +502,7 @@ export function OrderActionPanel({ order, user, onUpdated }: OrderActionPanelPro
         </div>
       )}
 
-      {order.allowedActions.length === 0 ? (
+      {order.status === "SELESAI" || order.status === "DIBATALKAN" ? (
         <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
           Pesanan berada pada status akhir (<strong>{order.status}</strong>). Tidak ada aksi
           lanjutan yang tersedia.

@@ -204,7 +204,7 @@ export function CustomersTab() {
                 <input
                   type="number"
                   min={0}
-                  step={50000}
+                  step={1}
                   value={walletBalance}
                   onChange={(e) => setWalletBalance(Number(e.target.value))}
                   className="h-11 w-40 rounded-[10px] border border-input bg-white px-3 text-sm tabular"
@@ -277,7 +277,7 @@ export function CustomersTab() {
                           <input
                             type="number"
                             min={10000}
-                            step={50000}
+                            step={1}
                             value={topUpAmount}
                             onChange={(e) => setTopUpAmount(Number(e.target.value))}
                             className="h-11 w-32 rounded-[10px] border border-input bg-white px-2.5 text-xs tabular"

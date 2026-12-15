@@ -1,0 +1,2515 @@
+{
+  "info": {
+    "_postman_id": "bantuin-api-v1-postman-2026",
+    "name": "bantu.in — Full REST API & Demo QA Collection",
+    "description": "Postman Collection v2.1 lengkap untuk seluruh 28 endpoint backend Express + Prisma + Neon PostgreSQL bantu.in.\n\nCara pakai cepat saat demo:\n1. Pastikan backend berjalan di http://localhost:3001 (npm run dev).\n2. Jalankan folder '01. Health & Auth' (Login Admin, Pemesan Ibu Rina, Mitra Siti) — token JWT otomatis tersimpan ke Collection Variables.\n3. Jalankan folder '05. Golden Path E2E' secara berurutan (Create -> Detail -> Assign -> Check-in -> Complete).\n4. Uji folder '06. Percabangan' & '07. Negative Cases' untuk membuktikan validasi transaksi atomik, RBAC, dan rollback.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Otomatis isi {{workDate}} dengan tanggal besok (YYYY-MM-DD) agar tidak pernah kadaluarsa",
+          "const tomorrow = new Date(Date.now() + 86400000);",
+          "const yyyy = tomorrow.getFullYear();",
+          "const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');",
+          "const dd = String(tomorrow.getDate()).padStart(2, '0');",
+          "pm.collectionVariables.set('workDate', `${yyyy}-${mm}-${dd}`);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unverifiedCustomerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lowBalanceCustomerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workDate",
+      "value": "2026-12-20",
+      "type": "string"
+    },
+    {
+      "key": "catArtId",
+      "value": "11111111-1111-4111-8111-111111111101",
+      "type": "string"
+    },
+    {
+      "key": "catTukangId",
+      "value": "11111111-1111-4111-8111-111111111102",
+      "type": "string"
+    },
+    {
+      "key": "custRinaId",
+      "value": "22222222-2222-4222-8222-222222222201",
+      "type": "string"
+    },
+    {
+      "key": "custTipisId",
+      "value": "22222222-2222-4222-8222-222222222204",
+      "type": "string"
+    },
+    {
+      "key": "custBelumKycId",
+      "value": "22222222-2222-4222-8222-222222222205",
+      "type": "string"
+    },
+    {
+      "key": "wrkSitiId",
+      "value": "33333333-3333-4333-8333-333333333301",
+      "type": "string"
+    },
+    {
+      "key": "wrkAgusId",
+      "value": "33333333-3333-4333-8333-333333333302",
+      "type": "string"
+    },
+    {
+      "key": "wrkRizalId",
+      "value": "33333333-3333-4333-8333-333333333308",
+      "type": "string"
+    },
+    {
+      "key": "createdCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdCustomerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdWorkerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cancelOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sosOrderId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check (DB Neon)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Verifikasi Express aktif dan koneksi Neon PostgreSQL (`SELECT 1`) sehat."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Database connected', () => pm.expect(body.data.database).to.eql('connected'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — Admin (admin@bantu.in)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login akun Admin / Mediator. Token JWT otomatis disimpan ke {{adminToken}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@bantu.in\",\n  \"password\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', body.data.token);",
+                  "pm.test('Role ADMIN', () => pm.expect(body.data.user.role).to.eql('ADMIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — Pemesan Ibu Rina (rina@bantu.in)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login Pemesan terverifikasi KYC (saldo cukup). Token otomatis disimpan ke {{customerToken}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rina@bantu.in\",\n  \"password\": \"demo123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('customerToken', body.data.token);",
+                  "if (body.data.user.customer) pm.collectionVariables.set('custRinaId', body.data.user.customer.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — Mitra Siti Aminah (siti@bantu.in)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login Mitra terverifikasi KYC (keahlian ART Harian & Petugas Kebersihan). Token disimpan ke {{workerToken}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"siti@bantu.in\",\n  \"password\": \"demo123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('workerToken', body.data.token);",
+                  "if (body.data.user.worker) pm.collectionVariables.set('wrkSitiId', body.data.user.worker.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — Pemesan Saldo Tipis (dedi@bantu.in)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login Pemesan saldo Rp 80.000 untuk menguji negative case INSUFFICIENT_BALANCE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dedi@bantu.in\",\n  \"password\": \"demo123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set('lowBalanceCustomerToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — Pemesan Belum KYC (tokobaru@bantu.in)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login Pemesan isKycVerified = false untuk menguji negative case KYC_REQUIRED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tokobaru@bantu.in\",\n  \"password\": \"demo123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set('unverifiedCustomerToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register — Akun Pemesan Baru",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Daftar akun CUSTOMER baru (hash scrypt + salt acak 16 byte, saldo awal demo Rp 1.000.000).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"CUSTOMER\",\n  \"name\": \"Pemesan Uji Postman\",\n  \"email\": \"uji.postman.{{$timestamp}}@bantu.in\",\n  \"password\": \"password123\",\n  \"area\": \"Sukolilo, Surabaya\",\n  \"phone\": \"0819{{$randomInt}}991\",\n  \"customerType\": \"INDIVIDUAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Profile Aktif (/auth/me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Membaca identitas, status KYC, dan saldo dompet terkini dari database berdasarkan Bearer JWT."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Master Kategori",
+      "item": [
+        {
+          "name": "List Kategori Aktif (Publik)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories?activeOnly=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "activeOnly",
+                  "value": "true",
+                  "description": "Filter hanya kategori aktif"
+                }
+              ]
+            },
+            "description": "Dipakai dropdown filter/form dan beranda publik. Tidak memiliki tarif harian tetap."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Kategori (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Tambah kategori baru. ID otomatis disimpan ke {{createdCategoryId}} untuk uji Update & Delete.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Perawatan Taman Uji\",\n  \"description\": \"Pemangkasan rumput, penyiraman tanaman, dan perapian halaman rumah.\",\n  \"insuranceFeePerDay\": 5000,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('createdCategoryId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Kategori (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            },
+            "description": "Ubah nama, deskripsi, dan premi asuransi harian kategori hasil create sebelumnya.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Perawatan Taman & Kolam Uji\",\n  \"description\": \"Pemangkasan rumput, penyiraman tanaman, dan pembersihan area taman.\",\n  \"insuranceFeePerDay\": 6000,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Kategori Uji (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            },
+            "description": "Hapus kategori yang belum terpakai pesanan. Berhasil 200 OK."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Master & Dompet Pemesan",
+      "item": [
+        {
+          "name": "List Pemesan (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "description": "Daftar seluruh Pemesan beserta status KYC dan saldo dompet."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Pemesan (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "description": "Tambah profil Pemesan via Master Data Admin. ID otomatis disimpan ke {{createdCustomerId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Katering Uji Postman\",\n  \"type\": \"UMKM\",\n  \"area\": \"Mulyorejo, Surabaya\",\n  \"phone\": \"082199887766\",\n  \"isKycVerified\": true,\n  \"walletBalance\": 750000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('createdCustomerId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Pemesan (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{createdCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{createdCustomerId}}"
+              ]
+            },
+            "description": "Update area atau status KYC Pemesan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": \"Gubeng, Surabaya\",\n  \"isKycVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top-up Dompet Pemesan (Customer / Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{custRinaId}}/top-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{custRinaId}}",
+                "top-up"
+              ]
+            },
+            "description": "Simulasi isi saldo dompet Ibu Rina sebesar Rp 250.000 (bilangan bulat Rupiah).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 250000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Pemesan Uji (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{createdCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{createdCustomerId}}"
+              ]
+            },
+            "description": "Hapus Pemesan uji yang belum memiliki riwayat pesanan."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Master & Profil Mitra",
+      "item": [
+        {
+          "name": "List Mitra & Keahlian M:N (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workers?availableOnly=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workers"
+              ],
+              "query": [
+                {
+                  "key": "availableOnly",
+                  "value": "false",
+                  "description": "Set true untuk filter mitra yang sedang tersedia"
+                }
+              ]
+            },
+            "description": "Menampilkan seluruh Mitra beserta array keahlian dari tabel pivot worker_categories."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Mitra + Keahlian M:N (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workers"
+              ]
+            },
+            "description": "Tambah Mitra baru dengan 2 keahlian sekaligus (relasi M:N worker_categories).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mitra Uji Postman\",\n  \"area\": \"Keputih, Surabaya\",\n  \"phone\": \"085711223344\",\n  \"isKycVerified\": true,\n  \"isAvailable\": true,\n  \"categoryIds\": [\n    \"{{catArtId}}\",\n    \"{{catTukangId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('createdWorkerId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Mitra + Keahlian M:N (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workers/{{createdWorkerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workers",
+                "{{createdWorkerId}}"
+              ]
+            },
+            "description": "Ubah area dan daftar keahlian M:N Mitra.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": \"Rungkut, Surabaya\",\n  \"isAvailable\": true,\n  \"categoryIds\": [\n    \"{{catArtId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Mitra Uji (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workers/{{createdWorkerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workers",
+                "{{createdWorkerId}}"
+              ]
+            },
+            "description": "Hapus Mitra uji yang belum terikat penugasan pesanan."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Pesanan — Golden Path E2E",
+      "item": [
+        {
+          "name": "1. Explore Lowongan Publik (Tanpa Login)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?scope=explore&page=1&limit=6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "explore",
+                  "description": "Mode portal lowongan terbuka"
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Halaman"
+                },
+                {
+                  "key": "limit",
+                  "value": "6",
+                  "description": "Jumlah item per halaman"
+                }
+              ]
+            },
+            "description": "Endpoint publik untuk portal /explore. Menampilkan pesanan MENUNGGU_MITRA dengan nomor HP tersamarkan."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. List Pesanan + Search, Filter, Sort, Pagination (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?search=&sortBy=createdAt&sortOrder=desc&page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Kata kunci judul/kode/area"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "description": "createdAt | workDate | escrowAmount"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "description": "asc | desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Halaman"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Limit per halaman"
+                }
+              ]
+            },
+            "description": "Membuktikan search, filter, sort, dan pagination server-side (meta.total, meta.totalPages)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Create Pesanan — Tahan Escrow [TX] (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Pemesan menentukan upah harian bebas (min Rp 20.000). Backend cek KYC & saldo, memotong saldo atomik ke Escrow, dan membuat order MENUNGGU_MITRA. ID tersimpan ke {{orderId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custRinaId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Bantu Masak & Beres Rumah Akhir Pekan (Postman)\",\n  \"taskScope\": \"Memasak makan siang keluarga, menyapu, mengepel lantai 1, dan merapikan dapur.\",\n  \"locationArea\": \"Sukolilo, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 125000,\n  \"durationDays\": 2,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('orderId', d.id);",
+                  "pm.test('Status awal MENUNGGU_MITRA', () => pm.expect(d.status).to.eql('MENUNGGU_MITRA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Update Info Pesanan saat MENUNGGU_MITRA [TX] (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Edit judul/rincian/lokasi saat status masih MENUNGGU_MITRA dan tercatat di ActivityLog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Bantu Masak & Beres Rumah Akhir Pekan (Updated)\",\n  \"taskScope\": \"Memasak makan siang & sore, menyapu, mengepel lantai 1, dan merapikan dapur.\",\n  \"locationArea\": \"Keputih, Sukolilo, Surabaya\",\n  \"workDate\": \"{{workDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Detail Pesanan + Penugasan + ActivityLog",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Mengembalikan data induk Order, detail OrderAssignment, timeline ActivityLog, dan allowedActions."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Assign Mitra (Ambil Kerja) -> TERKONFIRMASI [TX] (Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{workerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "assign"
+              ]
+            },
+            "description": "Mitra Siti Aminah mengambil pesanan ART Harian. Cek KYC, skill M:N, ketersediaan, kuota penuh -> TERKONFIRMASI.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workerId\": \"{{wrkSitiId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Status TERKONFIRMASI', () => pm.expect(pm.response.json().data.status).to.eql('TERKONFIRMASI'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Check-in + Aktifkan Polis Mikro -> BERLANGSUNG [TX] (Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{workerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "check-in"
+              ]
+            },
+            "description": "Check-in mengubah status ke BERLANGSUNG dan menerbitkan nomor Polis Asuransi Mikro otomatis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Mitra sudah tiba di lokasi tepat waktu.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Status BERLANGSUNG', () => pm.expect(d.status).to.eql('BERLANGSUNG'));",
+                  "pm.test('Polis aktif', () => pm.expect(d.assignments[0].insuranceActive).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Complete (Selesaikan) -> Cair Upah ke Mitra -> SELESAI [TX] (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "complete"
+              ]
+            },
+            "description": "Status jadi SELESAI, upah bersih cair ke dompet Mitra, polis nonaktif, isAvailable=true, completedJobsCount+1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Rumah rapi dan masakan enak, terima kasih!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Status SELESAI', () => pm.expect(pm.response.json().data.status).to.eql('SELESAI'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06. Percabangan (Batal 20% & SOS Mediasi)",
+      "item": [
+        {
+          "name": "A1. Buat Pesanan untuk Uji Pembatalan (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Membuat pesanan baru dan menyimpan ID ke {{cancelOrderId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custRinaId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Uji Pembatalan Kompensasi 20% (Postman)\",\n  \"taskScope\": \"Pekerjaan rumah harian sementara untuk simulasi pembatalan sepihak.\",\n  \"locationArea\": \"Sukolilo, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 100000,\n  \"durationDays\": 1,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('cancelOrderId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2. Assign Mitra -> TERKONFIRMASI (Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{workerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "assign"
+              ]
+            },
+            "description": "Konfirmasi mitra supaya bisa menguji kompensasi ongkos jalan 20% saat dibatalkan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workerId\": \"{{wrkSitiId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3. Cancel di TERKONFIRMASI -> Kompensasi 20% + Sisa Refund [TX] (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Mitra menerima 20% x upah harian (Rp 20.000), sisa Escrow dikembalikan ke Pemesan, dan Mitra bebas lagi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Jadwal keluarga mendadak berubah keluar kota.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Status DIBATALKAN', () => pm.expect(pm.response.json().data.status).to.eql('DIBATALKAN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B1. Buat Pesanan untuk Uji SOS & Mediasi (Customer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Membuat pesanan baru dan menyimpan ID ke {{sosOrderId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custRinaId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Uji Laporan SOS & Mediasi Admin (Postman)\",\n  \"taskScope\": \"Tugas bersih rumah untuk simulasi laporan darurat SOS dan mediasi admin.\",\n  \"locationArea\": \"Sukolilo, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 100000,\n  \"durationDays\": 1,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('sosOrderId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B2. Assign Mitra (Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{workerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{sosOrderId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{sosOrderId}}",
+                "assign"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workerId\": \"{{wrkSitiId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B3. Check-in -> BERLANGSUNG (Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{workerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{sosOrderId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{sosOrderId}}",
+                "check-in"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Mulai bekerja.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B4. Report SOS -> SENGKETA (Bekukan Escrow) [TX] (Customer / Worker)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{sosOrderId}}/report-sos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{sosOrderId}}",
+                "report-sos"
+              ]
+            },
+            "description": "Mengubah status BERLANGSUNG -> SENGKETA dan menahan seluruh dana Escrow.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Terdapat kendala peralatan rusak di lokasi, butuh mediasi admin.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Status SENGKETA', () => pm.expect(pm.response.json().data.status).to.eql('SENGKETA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B5. Resolve Dispute -> RELEASE_TO_WORKERS / REFUND_CUSTOMER [TX] (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{sosOrderId}}/resolve-dispute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{sosOrderId}}",
+                "resolve-dispute"
+              ]
+            },
+            "description": "Keputusan mediasi khusus ADMIN. Pilihan decision: RELEASE_TO_WORKERS (-> SELESAI) atau REFUND_CUSTOMER (-> DIBATALKAN).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RELEASE_TO_WORKERS\",\n  \"note\": \"Hasil mediasi menyatakan pekerjaan mitra sudah sesuai kesepakatan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Status SELESAI pasca mediasi', () => pm.expect(pm.response.json().data.status).to.eql('SELESAI'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07. Negative Cases (Validasi & Keamanan)",
+      "item": [
+        {
+          "name": "NEG 1 — Buat Order Tanpa KYC (400 KYC_REQUIRED)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{unverifiedCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Harus ditolak HTTP 400 KYC_REQUIRED sebelum menyentuh saldo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custBelumKycId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Pesanan Gagal Belum KYC\",\n  \"taskScope\": \"Menguji pemblokiran otomatis jika akun belum lolos verifikasi KYC.\",\n  \"locationArea\": \"Gubeng, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 100000,\n  \"durationDays\": 1,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Kode KYC_REQUIRED', () => pm.expect(pm.response.json().error.code).to.eql('KYC_REQUIRED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG 2 — Saldo Tidak Cukup (400 INSUFFICIENT_BALANCE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lowBalanceCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Harus ditolak HTTP 400 INSUFFICIENT_BALANCE & saldo tetap utuh (rollback atomik).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custTipisId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Pesanan Gagal Saldo Kurang\",\n  \"taskScope\": \"Saldo Bapak Dedi hanya Rp 80.000, mencoba membuat order Rp 310.000.\",\n  \"locationArea\": \"Rungkut, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 150000,\n  \"durationDays\": 2,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Kode INSUFFICIENT_BALANCE', () => pm.expect(pm.response.json().error.code).to.eql('INSUFFICIENT_BALANCE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG 3 — Upah Harian < Rp 20.000 (400 VALIDATION_FAILED)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Harus ditolak HTTP 400 VALIDATION_FAILED dengan fieldErrors.dailyRate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{custRinaId}}\",\n  \"categoryId\": \"{{catArtId}}\",\n  \"title\": \"Pesanan Upah Terlalu Rendah\",\n  \"taskScope\": \"Menguji batas minimal upah harian Rp 20.000 per hari di validasi Zod.\",\n  \"locationArea\": \"Sukolilo, Surabaya\",\n  \"workDate\": \"{{workDate}}\",\n  \"dailyRate\": 15000,\n  \"durationDays\": 1,\n  \"workersNeeded\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Kode VALIDATION_FAILED', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG 4 — Double Complete / Transisi Ilegal (409 INVALID_STATE_TRANSITION)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "complete"
+              ]
+            },
+            "description": "Jalankan setelah folder 05 selesai. Harus ditolak HTTP 409 INVALID_STATE_TRANSITION (anti double-payout!).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Coba selesaikan ulang pesanan yang sudah SELESAI.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Kode INVALID_STATE_TRANSITION', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_STATE_TRANSITION'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG 5 — Hapus Kategori yang Dipakai Pesanan (409 CATEGORY_IN_USE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{catArtId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{catArtId}}"
+              ]
+            },
+            "description": "Membuktikan constraint PostgreSQL ON DELETE RESTRICT menolak penghapusan master yang masih terpakai."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG 6 — Non-Admin Akses Dashboard Monitoring (403 FORBIDDEN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "summary"
+              ]
+            },
+            "description": "Membuktikan middleware requireRole('ADMIN') memblokir peran CUSTOMER/WORKER."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 403', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('Kode FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08. Dashboard Monitoring (Admin)",
+      "item": [
+        {
+          "name": "Dashboard Summary — Global (Seluruh Database)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "summary"
+              ]
+            },
+            "description": "10 query agregasi paralel PostgreSQL (total pesanan, dana escrow aktif, rekap 6 status, rekap kategori, aktivitas terbaru)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard Summary — Dengan Filter Kategori",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/summary?categoryId={{catArtId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "{{catArtId}}",
+                  "description": "Filter agregasi khusus kategori ART Harian"
+                }
+              ]
+            },
+            "description": "Membuktikan agregasi dashboard mengikuti filter aktif secara global melampaui pagination."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

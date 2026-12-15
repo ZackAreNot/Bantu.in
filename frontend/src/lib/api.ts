@@ -149,6 +149,13 @@ export const authApi = {
     const res = await requestJson<ApiSuccessResponse<AuthUserDto>>("/auth/me");
     return res.data;
   },
+  async updateMe(payload: { name: string }) {
+    const res = await requestJson<ApiSuccessResponse<AuthUserDto>>("/auth/me", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
 };
 
 export const categoriesApi = {
@@ -161,7 +168,6 @@ export const categoriesApi = {
     name: string;
     slug?: string;
     description: string;
-    dailyRate: number;
     insuranceFeePerDay: number;
     isActive?: boolean;
   }) {
@@ -177,7 +183,6 @@ export const categoriesApi = {
       name: string;
       slug: string;
       description: string;
-      dailyRate: number;
       insuranceFeePerDay: number;
       isActive: boolean;
     }>,
@@ -336,6 +341,7 @@ export const ordersApi = {
     taskScope: string;
     locationArea: string;
     workDate: string;
+    dailyRate: number;
     durationDays: number;
     workersNeeded: number;
     actorRole?: ActorRole;
